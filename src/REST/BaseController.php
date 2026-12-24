@@ -45,8 +45,10 @@ abstract class BaseController {
 	}
 
 	/**
-	 * Same-site check for state-changing requests. A missing Origin/Referer is
-	 * accepted only together with a valid X-WP-Nonce.
+	 * Same-site check for state-changing requests. Origin (or Referer) must match
+	 * scheme+host+port of home_url()/site_url() or an entry of the
+	 * `basemgmt_allowed_origins` filter. www/non-www are treated as different.
+	 * When both headers are missing the request is rejected.
 	 */
 	private function is_same_site_request(WP_REST_Request $request): bool {
 		if ( in_array($request->get_method(), ['GET', 'HEAD', 'OPTIONS'], true) ) {
@@ -54,17 +56,47 @@ abstract class BaseController {
 		}
 
 		$source = (string) $request->get_header('origin');
-		if ( '' === $source ) {
+		if ( '' === $source || 'null' === $source ) {
 			$source = (string) $request->get_header('referer');
 		}
 
 		if ( '' === $source ) {
-			return (bool) wp_verify_nonce((string) $request->get_header('X-WP-Nonce'), 'wp_rest');
+			return false;
 		}
 
-		$host = wp_parse_url($source, PHP_URL_HOST);
-		$home = wp_parse_url(home_url(), PHP_URL_HOST);
-		return is_string($host) && is_string($home) && strtolower($host) === strtolower($home);
+		$origin = self::normalize_origin($source);
+		if ( null === $origin ) {
+			return false;
+		}
+
+		$allowed = [self::normalize_origin(home_url()), self::normalize_origin(site_url())];
+
+		/**
+		 * Filters additional allowed origins (e.g. "https://www.example.com") for state-changing requests.
+		 *
+		 * @param string[] $origins Extra origins.
+		 */
+		foreach ( (array) apply_filters('basemgmt_allowed_origins', []) as $extra ) {
+			$allowed[] = is_string($extra) ? self::normalize_origin($extra) : null;
+		}
+
+		return in_array($origin, $allowed, true);
+	}
+
+	/** Returns "scheme://host:port" (lowercase, default ports filled in) or null. */
+	private static function normalize_origin(string $url): ?string {
+		$parts = wp_parse_url($url);
+		if ( ! is_array($parts) || empty($parts['scheme']) || empty($parts['host']) ) {
+			return null;
+		}
+
+		$scheme = strtolower($parts['scheme']);
+		if ( ! in_array($scheme, ['http', 'https'], true) ) {
+			return null;
+		}
+
+		$port = isset($parts['port']) ? (int) $parts['port'] : ('https' === $scheme ? 443 : 80);
+		return $scheme . '://' . strtolower($parts['host']) . ':' . $port;
 	}
 
 	/**

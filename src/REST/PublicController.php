@@ -39,14 +39,10 @@ final class PublicController extends BaseController {
 	private function throttle(): ?\WP_Error {
 		$ip  = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''));
 		$ip  = (string) apply_filters('bm_auth_client_ip', $ip);
-		$key = 'bm_pub_rl_' . md5($ip);
-		$n   = (int) get_transient($key);
-
-		if ( $n >= 60 ) {
+		if ( \BaseMgmt\Auth\RateLimiter::hit('bm_pub_' . $ip, MINUTE_IN_SECONDS) > 60 ) {
 			return $this->error('bm_rate_limited', __('Zbyt wiele żądań. Spróbuj ponownie później.', 'basemgmt'), 429);
 		}
 
-		set_transient($key, $n + 1, MINUTE_IN_SECONDS);
 		return null;
 	}
 

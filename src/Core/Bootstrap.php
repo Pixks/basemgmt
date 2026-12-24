@@ -100,10 +100,20 @@ final class Bootstrap {
 	}
 
 	public function maybe_run_migrations(): void {
-		$stored = get_option('basemgmt_db_version', '');
-		if ( $stored !== BASEMGMT_VERSION || ! get_option('basemgmt_signed_docs_migrated') ) {
-			\BaseMgmt\Database\Schema::create_tables();
-			update_option('basemgmt_db_version', BASEMGMT_VERSION);
+		$version_changed = get_option('basemgmt_db_version', '') !== BASEMGMT_VERSION;
+		$needs_signed    = false === get_option('basemgmt_signed_docs_migrated', false);
+		if ( ! $version_changed && ! $needs_signed ) {
+			return;
+		}
+
+		// create_tables adds signed_file_path and calls SignedDocumentStorage::migrate_legacy().
+		\BaseMgmt\Database\Schema::create_tables();
+		update_option('basemgmt_db_version', BASEMGMT_VERSION);
+
+		// Flag stays unset only if another request holds the migration lock.
+		if ( $needs_signed && false === get_option('basemgmt_signed_docs_migrated', false)
+			&& false === get_option('basemgmt_signed_docs_migrating', false) ) {
+			update_option('basemgmt_signed_docs_migrated', 1, false);
 		}
 	}
 

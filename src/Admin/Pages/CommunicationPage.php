@@ -160,12 +160,19 @@ final class CommunicationPage {
 			exit;
 		}
 
-		ConversationRepository::update_thread($thread_id, [
-			'status'      => sanitize_key($_POST['status'] ?? ''),
-			'priority'    => sanitize_key($_POST['priority'] ?? ''),
+		$status   = sanitize_key($_POST['status'] ?? '');
+		$priority = sanitize_key($_POST['priority'] ?? '');
+		$update   = [
 			'is_urgent'   => (int) ($_POST['is_urgent'] ?? 0),
 			'assigned_to' => (int) ($_POST['assigned_to'] ?? 0) ?: null,
-		]);
+		];
+		if ( isset(ConversationRepository::STATUSES[ $status ]) ) {
+			$update['status'] = $status;
+		}
+		if ( isset(ConversationRepository::PRIORITIES[ $priority ]) ) {
+			$update['priority'] = $priority;
+		}
+		ConversationRepository::update_thread($thread_id, $update);
 
 		AdminMenu::set_notice(__('Wątek zaktualizowany.', 'basemgmt'));
 		wp_safe_redirect(admin_url('admin.php?page=basemgmt-communication&bm_action=view&id=' . $thread_id));

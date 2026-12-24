@@ -214,6 +214,12 @@ final class FormsController extends BaseController {
 			$submitted = [];
 		}
 
+		foreach ( $submitted as $value ) {
+			if ( is_string($value) && mb_strlen($value) > 20000 ) {
+				return new WP_REST_Response(['error' => __('Wartość pola jest zbyt długa (maks. 20000 znaków).', 'basemgmt')], 422);
+			}
+		}
+
 		// Server-side validation.
 		$validation = SubmissionRepository::validate($fields, $submitted);
 		if ( ! empty($validation['errors']) ) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BaseMgmt\REST;
 
 use BaseMgmt\Auth\FrontendAuth;
+use BaseMgmt\Auth\RateLimiter;
 use BaseMgmt\Auth\SessionManager;
 use WP_REST_Request;
 
@@ -19,7 +20,8 @@ defined('ABSPATH') || exit;
  */
 final class AuthController extends BaseController {
 
-	private const LOGIN_LIMIT_ATTEMPTS = 10;
+	private const LOGIN_LIMIT_ATTEMPTS = 10; // Per IP + staff_id.
+	private const LOGIN_LIMIT_IP_TOTAL = 50; // Overall per-IP cap (shared NAT friendly).
 	private const LOGIN_LIMIT_WINDOW   = 900; // 15 min.
 
 	public function register_routes(): void {
@@ -60,22 +62,22 @@ final class AuthController extends BaseController {
 		$camp_id  = (int) $request->get_param('camp_id');
 		$staff_id = (int) $request->get_param('staff_id');
 		$code     = (string) $request->get_param('security_code');
-		$rate_key = $this->login_rate_limit_key();
+		$rate_keys = $this->login_rate_limit_keys($staff_id);
 
-		if ( $this->is_rate_limited($rate_key) ) {
+		if ( $this->is_rate_limited($rate_keys) ) {
 			return $this->error('bm_rate_limited', __('Zbyt wiele prób logowania. Spróbuj ponownie później.', 'basemgmt'), 429);
 		}
 
 		// Validate code format before touching the DB.
 		if ( ! preg_match('/^\d{6}$/', $code) ) {
-			$this->bump_rate_limit($rate_key);
+			$this->bump_rate_limit($rate_keys);
 			return $this->ok(['success' => false, 'message' => __('Nieprawidłowe dane logowania.', 'basemgmt')], 401);
 		}
 
 		$result = FrontendAuth::attempt($camp_id, $staff_id, $code);
 
 		if ( ! $result['success'] ) {
-			$this->bump_rate_limit($rate_key);
+			$this->bump_rate_limit($rate_keys);
 			$data = ['success' => false, 'message' => $result['message']];
 			if ( isset($result['locked_until']) ) {
 				$data['locked_until'] = $result['locked_until'];
@@ -119,47 +121,29 @@ final class AuthController extends BaseController {
 		]);
 	}
 
-	private function login_rate_limit_key(): string {
+	/** @return array{ip:string, pair:string} */
+	private function login_rate_limit_keys(int $staff_id): array {
 		$ip = $this->get_client_ip();
-		return 'bm_login_rl_' . md5($ip);
+		return ['ip' => 'bm_login_ip_' . $ip, 'pair' => 'bm_login_pair_' . $ip . '_' . $staff_id];
 	}
 
-	private function is_rate_limited(string $key): bool {
-		$state = get_transient($key);
-		if ( ! is_array($state) ) {
-			return false;
-		}
-
-		$attempts = (int) ($state['attempts'] ?? 0);
-		return $attempts >= self::LOGIN_LIMIT_ATTEMPTS;
+	private function is_rate_limited(array $keys): bool {
+		return RateLimiter::count($keys['pair'], self::LOGIN_LIMIT_WINDOW) >= self::LOGIN_LIMIT_ATTEMPTS
+			|| RateLimiter::count($keys['ip'], self::LOGIN_LIMIT_WINDOW) >= self::LOGIN_LIMIT_IP_TOTAL;
 	}
 
-	private function bump_rate_limit(string $key): void {
-		$now   = time();
-		$state = get_transient($key);
-
-		if ( ! is_array($state) ) {
-			set_transient($key, ['attempts' => 1, 'window_started' => $now], self::LOGIN_LIMIT_WINDOW);
-			return;
-		}
-
-		$window_started = (int) ($state['window_started'] ?? $now);
-		$attempts       = (int) ($state['attempts'] ?? 0) + 1;
-		$remaining_ttl  = max(1, self::LOGIN_LIMIT_WINDOW - max(0, $now - $window_started));
-
-		set_transient(
-			$key,
-			[
-				'attempts'       => $attempts,
-				'window_started' => $window_started,
-			],
-			$remaining_ttl
-		);
+	private function bump_rate_limit(array $keys): void {
+		RateLimiter::hit($keys['pair'], self::LOGIN_LIMIT_WINDOW);
+		RateLimiter::hit($keys['ip'], self::LOGIN_LIMIT_WINDOW);
 	}
 
 	/**
 	 * Uses REMOTE_ADDR by default; deployments behind trusted proxies can
-	 * override via 'bm_auth_client_ip' filter after validating headers.
+	 * override via the 'bm_auth_client_ip' filter after validating headers
+	 * (also applied by PublicController throttling).
+	 *
+	 * @param string $ip Client IP (REMOTE_ADDR).
+	 * @return string Client IP to use for rate limiting.
 	 */
 	private function get_client_ip(): string {
 		$ip = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''));

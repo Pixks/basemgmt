@@ -1236,7 +1236,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 				'{{end_date}}'        => $camp->end_date ?? '',
 				'{{participants}}'    => (string) ($pre->declared_participants ?? 0),
 			];
-			$html = str_replace(array_keys($vars), array_values($vars), $tpl->html_content ?? '');
+			$html = str_replace(array_keys($vars), array_map('esc_html', array_values($vars)), $tpl->html_content ?? '');
 			$wpdb->insert(Schema::table('camp_documents'), [
 				'camp_id'       => $camp_id,
 				'document_type' => $tpl->doc_type,
@@ -1274,7 +1274,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 				'{{end_date}}'        => $camp->end_date ?? '',
 				'{{participants}}'    => (string) ($pre->declared_participants ?? 0),
 			];
-			$html = str_replace(array_keys($vars), array_values($vars), $dtpl->html_content ?? '');
+			$html = str_replace(array_keys($vars), array_map('esc_html', array_values($vars)), $dtpl->html_content ?? '');
 			$wpdb->insert(Schema::table('camp_decl_docs'), [
 				'camp_id'     => $camp_id,
 				'template_id' => $dtpl->id,
@@ -1754,7 +1754,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$token = bin2hex(random_bytes(32));
 		$wpdb->update(Schema::table('camp_decl_docs'), [
 			'sent_at'    => current_time('mysql'),
-			'sent_token' => $token,
+			'sent_token' => hash('sha256', $token),
 			'locked'     => 1,
 		], ['id' => $doc_id]);
 		$sign_url = add_query_arg(['bm_decl_token' => $token], home_url('/'));
@@ -1940,11 +1940,20 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 				strpos($content, '/Sig')       === false &&
 				strpos($content, '/SigRef')    === false
 			) ) {
-				AdminMenu::set_notice(__('Plik PDF nie zawiera wykrywalnego podpisu cyfrowego. Upewnij się, że dokument jest podpisany podpisem kwalifikowanym.', 'basemgmt'), 'error');
+				AdminMenu::set_notice(__('Nie wykryto znacznika podpisu cyfrowego w pliku PDF. Upewnij się, że dokument jest podpisany podpisem kwalifikowanym.', 'basemgmt'), 'error');
 				$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents");
 				return;
 			}
 		}
+
+		global $wpdb;
+		$doc_row = $wpdb->get_row($wpdb->prepare('SELECT id, signed_file_path FROM ' . Schema::table('camp_documents') . ' WHERE id = %d AND camp_id = %d', $doc_id, $camp_id));
+		if ( ! $doc_row ) {
+			AdminMenu::set_notice(__('Nie znaleziono dokumentu.', 'basemgmt'), 'error');
+			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents");
+			return;
+		}
+		$old_path = (string) ($doc_row->signed_file_path ?? '');
 
 		$stored = SignedDocumentStorage::store_uploaded($tmp_check);
 		if ( $stored === '' ) {
@@ -1953,8 +1962,6 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			return;
 		}
 
-		global $wpdb;
-		$old_path = (string) $wpdb->get_var($wpdb->prepare('SELECT signed_file_path FROM ' . Schema::table('camp_documents') . ' WHERE id = %d AND camp_id = %d', $doc_id, $camp_id));
 		$wpdb->update(Schema::table('camp_documents'), [
 			'status'           => 'signed',
 			'signed_method'    => $method,
@@ -1967,7 +1974,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			SignedDocumentStorage::delete($old_path);
 		}
 
-		AdminMenu::set_notice(__('Dokument oznaczony jako podpisany.', 'basemgmt'));
+		AdminMenu::set_notice(__('Dokument oznaczony jako podpisany. Podpis nie został zweryfikowany kryptograficznie — sprawdź go ręcznie.', 'basemgmt'));
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents");
 	}
 }

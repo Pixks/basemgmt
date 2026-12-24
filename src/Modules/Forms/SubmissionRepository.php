@@ -258,14 +258,6 @@ final class SubmissionRepository {
 			return new \WP_Error('mkdir_fail', __('Nie można utworzyć katalogu przesyłania.', 'basemgmt'));
 		}
 
-		// Random stored name (no extension); original name is kept in the DB.
-		$unique_name = bin2hex(random_bytes(16));
-		$target_path = $dir . $unique_name;
-
-		if ( ! move_uploaded_file($file['tmp_name'], $target_path) ) {
-			return new \WP_Error('move_fail', __('Nie można przenieść pliku.', 'basemgmt'));
-		}
-
 		// Protect directory from direct access.
 		$htaccess = $dir . '.htaccess';
 		if ( ! file_exists($htaccess) ) {
@@ -273,6 +265,14 @@ final class SubmissionRepository {
 		}
 		if ( ! file_exists($dir . 'index.php') ) {
 			file_put_contents($dir . 'index.php', "<?php\n// Silence is golden.\n");
+		}
+
+		// Random stored name (no extension); original name is kept in the DB.
+		$unique_name = bin2hex(random_bytes(16));
+		$target_path = $dir . $unique_name;
+
+		if ( ! move_uploaded_file($file['tmp_name'], $target_path) ) {
+			return new \WP_Error('move_fail', __('Nie można przenieść pliku.', 'basemgmt'));
 		}
 
 		global $wpdb;

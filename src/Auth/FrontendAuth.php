@@ -121,9 +121,17 @@ final class FrontendAuth {
 			];
 		}
 
+		// Reserve the attempt atomically before verifying, so parallel guesses can't bypass the lock.
+		if ( ! RateLimiter::reserve_attempt((int) $staff->id) ) {
+			return [
+				'success'      => false,
+				'message'      => __('Konto tymczasowo zablokowane. Spróbuj ponownie za chwilę.', 'basemgmt'),
+				'locked_until' => RateLimiter::lockout_remaining($staff),
+			];
+		}
+
 		// Verify security code.
 		if ( ! wp_check_password($security_code, $staff->security_code_hash) ) {
-			RateLimiter::record_failure((int) $staff->id, $staff);
 			OperationLogger::log(
 				OperationLogger::ACTION_LOGIN_FAILED,
 				'staff',

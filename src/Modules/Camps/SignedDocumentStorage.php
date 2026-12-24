@@ -15,6 +15,8 @@ defined('ABSPATH') || exit;
 final class SignedDocumentStorage {
 
 	private const SUBDIR = 'signed';
+	public const MIGRATED_OPTION = 'basemgmt_signed_docs_migrated';
+	private const LOCK_OPTION = 'basemgmt_signed_docs_migrating';
 
 	public static function base_dir(): string {
 		$upload = wp_upload_dir();
@@ -66,18 +68,38 @@ final class SignedDocumentStorage {
 
 	/** One-time move of legacy publicly uploaded signed documents into private storage. */
 	public static function migrate_legacy(): void {
-		if ( get_option('basemgmt_signed_docs_migrated') ) {
+		if ( get_option(self::MIGRATED_OPTION) ) {
 			return;
 		}
+		// add_option is atomic: only one concurrent request gets the lock; stale locks expire.
+		if ( ! add_option(self::LOCK_OPTION, time(), '', false) ) {
+			if ( (int) get_option(self::LOCK_OPTION, 0) > time() - 5 * MINUTE_IN_SECONDS ) {
+				return;
+			}
+			update_option(self::LOCK_OPTION, time(), false);
+		}
+		try {
+			self::run_legacy_migration();
+		} finally {
+			update_option(self::MIGRATED_OPTION, 1, false);
+			delete_option(self::LOCK_OPTION);
+		}
+	}
+
+	private static function run_legacy_migration(): void {
 		global $wpdb;
 		$table = Schema::table('camp_documents');
-		$rows  = $wpdb->get_results("SELECT id, signed_file_url FROM {$table} WHERE signed_file_url <> '' AND (signed_file_path IS NULL OR signed_file_path = '')"); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( $table !== $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) ) {
+			return;
+		}
 		$upload = wp_upload_dir();
 		$base_url = trailingslashit($upload['baseurl']);
 		$base_dir = realpath($upload['basedir']);
 		if ( ! $base_dir || ! self::ensure_dir() ) {
 			return;
 		}
+		$private_dir = realpath($base_dir . '/basemgmt');
+		$rows = $wpdb->get_results("SELECT id, signed_file_url FROM {$table} WHERE signed_file_url <> '' AND (signed_file_path IS NULL OR signed_file_path = '')"); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		foreach ( (array) $rows as $row ) {
 			$url = (string) $row->signed_file_url;
 			if ( strpos($url, $base_url) !== 0 ) {
@@ -87,15 +109,17 @@ final class SignedDocumentStorage {
 			if ( ! $real || ! str_starts_with($real, $base_dir . DIRECTORY_SEPARATOR) || ! is_file($real) ) {
 				continue;
 			}
+			if ( $private_dir && str_starts_with($real, $private_dir . DIRECTORY_SEPARATOR) ) {
+				continue;
+			}
 			$name = bin2hex(random_bytes(16));
 			if ( ! @rename($real, self::base_dir() . '/' . $name) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				if ( ! @copy($real, self::base_dir() . '/' . $name) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-						continue;
+					continue;
 				}
 				wp_delete_file($real);
 			}
 			$wpdb->update($table, ['signed_file_path' => $name, 'signed_file_url' => ''], ['id' => (int) $row->id]);
 		}
-		update_option('basemgmt_signed_docs_migrated', 1, false);
 	}
 }

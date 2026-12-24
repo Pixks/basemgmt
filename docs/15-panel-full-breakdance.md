@@ -1,5 +1,7 @@
 # 15 – Gotowy panel użytkownika – jeden blok do Breakdance
 
+> **Uwaga (bezpieczeństwo):** treść wstawiana przez `x-html` musi pochodzić z serwera już zsanityzowana (np. `wp_kses_post`). Nigdy nie renderuj przez `x-html` surowych danych od użytkownika.
+
 Wklej **cały poniższy kod** jako jeden `Code Block` w Breakdance Studio.  
 Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – nie musisz dodawać nic więcej.
 
@@ -419,7 +421,7 @@ Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – ni
                 <div x-html="ann.content" style="font-size:.88rem;color:var(--zhp-text);"></div>
                 <div style="display:flex;justify-content:space-between;width:100%;margin-top:6px;font-size:.76rem;">
                   <span>Ważne do: <strong x-text="ann.valid_until || '—'"></strong></span>
-                  <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank"
+                  <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank" rel="noopener noreferrer"
                      style="color:var(--zhp-red);font-weight:600;">📎 Załącznik</a>
                 </div>
               </div>
@@ -433,7 +435,7 @@ Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – ni
                 <div x-html="ann.content" style="margin-top:7px;font-size:.86rem;color:var(--zhp-text-mid);"></div>
                 <div style="display:flex;justify-content:space-between;margin-top:7px;font-size:.76rem;color:var(--zhp-text-muted);">
                   <span>Do: <span x-text="ann.valid_until || '—'"></span></span>
-                  <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank"
+                  <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank" rel="noopener noreferrer"
                      style="color:var(--zhp-green);font-weight:600;">📎 Załącznik</a>
                 </div>
               </div>
@@ -1276,7 +1278,7 @@ Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – ni
                 <div style="margin-top:12px;">
                   <div class="zhp-label" style="margin-bottom:6px;">Załączniki</div>
                   <template x-for="att in current.attachments" :key="att.id">
-                    <a :href="att.download_url" target="_blank"
+                    <a :href="att.download_url" target="_blank" rel="noopener noreferrer"
                       class="zhp-btn zhp-btn-ghost zhp-btn-sm"
                       style="margin:4px 4px 0 0;display:inline-flex;">
                       📎 <span x-text="att.original_name"></span>
@@ -1333,7 +1335,7 @@ Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – ni
                       <div x-show="doc.file_name" style="font-size:.73rem;color:var(--zhp-text-muted);" x-text="doc.file_name"></div>
                     </div>
                   </div>
-                  <a x-show="doc.file_url" :href="doc.file_url" target="_blank" class="zhp-btn zhp-btn-ghost zhp-btn-sm">
+                  <a x-show="doc.file_url" :href="doc.file_url" target="_blank" rel="noopener noreferrer" class="zhp-btn zhp-btn-ghost zhp-btn-sm">
                     ⬇ Pobierz
                   </a>
                 </div>
@@ -1372,7 +1374,7 @@ Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – ni
                       </div>
                     </div>
                   </div>
-                  <a x-show="doc.file_url" :href="doc.file_url" target="_blank" class="zhp-btn zhp-btn-ghost zhp-btn-sm">
+                  <a x-show="doc.file_url" :href="doc.file_url" target="_blank" rel="noopener noreferrer" class="zhp-btn zhp-btn-ghost zhp-btn-sm">
                     ⬇ Pobierz
                   </a>
                 </div>
@@ -1412,7 +1414,7 @@ Plugin automatycznie ładuje Alpine.js, `bmConfig` i wszystkie komponenty – ni
                       </div>
                     </div>
                     <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
-                      <a x-show="doc.file_url" :href="doc.file_url" target="_blank"
+                      <a x-show="doc.file_url" :href="doc.file_url" target="_blank" rel="noopener noreferrer"
                          class="zhp-btn zhp-btn-ghost zhp-btn-sm">⬇ Pobierz</a>
                       <button x-show="!doc.camp_approved_at"
                         class="zhp-btn zhp-btn-primary zhp-btn-sm"

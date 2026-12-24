@@ -206,7 +206,7 @@ final class ShortcodeHandler {
 				$redirect_url = esc_url( wp_validate_redirect( esc_url_raw( $redirect_raw, [ 'http', 'https' ] ), '' ) );
 			}
 			$js_condition    = $show_if_logged ? '!v' : 'v';
-			$js_url          = wp_json_encode( $redirect_url );
+			$js_url          = esc_attr( wp_json_encode( $redirect_url ) );
 			$redirect_snippet = sprintf(
 				' x-init="(function(){ var go = function(v){ if (%s){ window.location.href = %s; } }; go($store.bm.authenticated); $watch(\'$store.bm.authenticated\', go); })()"',
 				$js_condition,

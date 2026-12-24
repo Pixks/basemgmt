@@ -23,8 +23,8 @@ final class LicenseClient {
 	private const CACHE_KEY     = 'basemgmt_license_status_cache';
 	private const OPTION_LAST_OK = 'basemgmt_license_last_ok';
 
-	/** @var array<string,string> package URL => expected sha256 */
-	private array $expected_sha256 = [];
+	private const FAIL_CACHE_KEY = 'basemgmt_license_remote_fail';
+	private const FAIL_CACHE_TTL = 5 * MINUTE_IN_SECONDS;
 
 	// ── Known servers ────────────────────────────────────────────────────────
 
@@ -63,7 +63,16 @@ final class LicenseClient {
 
 	/** Timestamp of the last successful license validation (0 if never). */
 	public function get_last_success_at(): int {
-		return (int) get_option(self::OPTION_LAST_OK, 0);
+		$last_ok = (int) get_option(self::OPTION_LAST_OK, 0);
+		if ( 0 === $last_ok ) {
+			// Existing installs: seed from the cached valid state so the grace period applies.
+			$cached = get_transient(self::CACHE_KEY);
+			if ( is_array($cached) && ! empty($cached['success']) ) {
+				$last_ok = time();
+				update_option(self::OPTION_LAST_OK, $last_ok, false);
+			}
+		}
+		return $last_ok;
 	}
 
 	private function mark_success(): void {
@@ -219,21 +228,38 @@ final class LicenseClient {
 			return $cached;
 		}
 
+		if ( ! $force ) {
+			$failed = get_transient(self::FAIL_CACHE_KEY);
+			if ( is_array($failed) ) {
+				return $failed;
+			}
+		}
+
 		$response = $this->post('/api/v1/licenses/check', [
 			'product_slug' => self::PRODUCT_SLUG,
 			'license_key'  => $this->get_license_key(),
 			'domain'       => $this->get_canonical_domain(),
 			'channel'      => $this->get_update_channel(),
-		]);
+		], 8);
+		$this->remember_failure($response);
 
 		if ( ! empty($response['success']) ) {
 			$ttl                    = max(6 * HOUR_IN_SECONDS, ((int) ($response['data']['grace_period_days'] ?? 10)) * DAY_IN_SECONDS);
 			$response['valid_until'] = time() + $ttl;
 			set_transient(self::CACHE_KEY, $response, $ttl);
 			$this->mark_success();
+			delete_transient(self::FAIL_CACHE_KEY);
 		}
 
 		return $response;
+	}
+
+	/** Briefly caches transport-level failures so requests don't block on a dead server. */
+	private function remember_failure(array $response): void {
+		$code = $response['error']['code'] ?? '';
+		if ( empty($response['success']) && in_array($code, ['transport_error', 'invalid_response'], true) ) {
+			set_transient(self::FAIL_CACHE_KEY, $response, self::FAIL_CACHE_TTL);
+		}
 	}
 
 	/** POST /api/v1/licenses/heartbeat */
@@ -270,13 +296,20 @@ final class LicenseClient {
 			];
 		}
 
-		return $this->post('/api/v1/updates/check', [
+		$failed = get_transient(self::FAIL_CACHE_KEY);
+		if ( is_array($failed) ) {
+			return $failed;
+		}
+
+		$response = $this->post('/api/v1/updates/check', [
 			'product_slug'    => self::PRODUCT_SLUG,
 			'license_key'     => $this->get_license_key(),
 			'domain'          => $this->get_canonical_domain(),
 			'current_version' => BASEMGMT_VERSION,
 			'channel'         => $channel,
-		]);
+		], 8);
+		$this->remember_failure($response);
+		return $response;
 	}
 
 	/**
@@ -306,9 +339,18 @@ final class LicenseClient {
 			return;
 		}
 
-		add_filter('upgrader_pre_download', function ($reply, $package) {
-			if ( false !== $reply || ! isset($this->expected_sha256[$package]) ) {
+		add_filter('upgrader_pre_download', function ($reply, $package) use ($plugin_file) {
+			if ( false !== $reply || ! is_string($package) || '' === $package ) {
 				return $reply;
+			}
+			$updates = get_site_transient('update_plugins');
+			$offer   = is_object($updates) && isset($updates->response[$plugin_file]) ? $updates->response[$plugin_file] : null;
+			if ( ! is_object($offer) || ( $offer->package ?? '' ) !== $package ) {
+				return $reply; // Not our package.
+			}
+			$expected = is_string($offer->basemgmt_sha256 ?? null) ? strtolower($offer->basemgmt_sha256) : '';
+			if ( ! preg_match('/^[a-f0-9]{64}$/', $expected) || ! $this->is_valid_download_url($package) ) {
+				return new \WP_Error('basemgmt_checksum', __('Brak sumy kontrolnej pakietu aktualizacji.', 'basemgmt'));
 			}
 			if ( ! function_exists('download_url') ) {
 				require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -317,7 +359,8 @@ final class LicenseClient {
 			if ( is_wp_error($file) ) {
 				return $file;
 			}
-			if ( ! hash_equals($this->expected_sha256[$package], strtolower((string) hash_file('sha256', $file))) ) {
+			$actual = hash_file('sha256', $file);
+			if ( ! is_string($actual) || ! hash_equals($expected, strtolower($actual)) ) {
 				wp_delete_file($file);
 				return new \WP_Error('basemgmt_checksum', __('Nieprawidłowa suma kontrolna pakietu aktualizacji.', 'basemgmt'));
 			}
@@ -337,15 +380,15 @@ final class LicenseClient {
 				$sha256       = is_scalar($data['sha256'] ?? null) ? strtolower((string) $data['sha256']) : '';
 				$str          = static fn($v): string => is_scalar($v) ? (string) $v : '';
 
-				if ( '' !== $version && preg_match('/^[0-9A-Za-z.\-+_]+$/', $version) && $this->is_valid_download_url($package) ) {
-					if ( '' !== $sha256 && preg_match('/^[a-f0-9]{64}$/', $sha256) ) {
-						$this->expected_sha256[$package] = $sha256;
-					}
+				// Never offer an update without a valid sha256 (persisted in the update transient).
+				if ( '' !== $version && preg_match('/^[0-9A-Za-z.\-+_]+$/', $version) && $this->is_valid_download_url($package)
+					&& preg_match('/^[a-f0-9]{64}$/', $sha256) ) {
 					$transient->response[$plugin_file] = (object) [
 						'slug'         => dirname($plugin_file),
 						'plugin'       => $plugin_file,
 						'new_version'  => $version,
 						'package'      => $package,
+						'basemgmt_sha256' => $sha256,
 						'tested'       => $str($data['tested_up_to'] ?? $data['min_wordpress_version'] ?? ''),
 						'requires_php' => $str($data['min_php_version'] ?? ''),
 					];
@@ -358,7 +401,7 @@ final class LicenseClient {
 
 	// ── HTTP transport ────────────────────────────────────────────────────────
 
-	private function post(string $path, array $payload): array {
+	private function post(string $path, array $payload, int $timeout = 15): array {
 		$api_base = $this->get_api_base();
 		if ( '' === $api_base ) {
 			return [
@@ -386,7 +429,7 @@ final class LicenseClient {
 		$response = wp_safe_remote_post(
 			$url,
 			[
-				'timeout' => 15,
+				'timeout' => $timeout,
 				'headers' => [
 					'Accept'       => 'application/json',
 					'Content-Type' => 'application/json',

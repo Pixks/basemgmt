@@ -28,7 +28,7 @@ $id      = $is_edit ? (int) $announcement->id : 0;
 			</tr>
 			<tr>
 				<th><label for="bm_content"><?php esc_html_e('Treść', 'basemgmt'); ?></label></th>
-				<td><textarea id="bm_content" name="content" class="large-text" rows="8"><?php echo wp_kses_post($announcement->content ?? ''); ?></textarea></td>
+				<td><textarea id="bm_content" name="content" class="large-text" rows="8"><?php echo esc_textarea($announcement->content ?? ''); ?></textarea></td>
 			</tr>
 			<tr>
 				<th><label for="bm_status"><?php esc_html_e('Status', 'basemgmt'); ?></label></th>

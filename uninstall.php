@@ -119,6 +119,8 @@ delete_option('bm_lockout_minutes');
 
 delete_option('basemgmt_update_channel');
 delete_option('basemgmt_signed_docs_migrated');
+delete_option('basemgmt_signed_docs_migrating');
+delete_option('basemgmt_license_last_ok');
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $wpdb->query( $wpdb->prepare(
 	"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
@@ -134,8 +136,10 @@ $wpdb->query( $wpdb->prepare(
 
 // ── Uploads ───────────────────────────────────────────────────────────────────
 $bm_upload = wp_upload_dir();
-$bm_dir    = realpath( trailingslashit( $bm_upload['basedir'] ) . 'basemgmt' );
-if ( $bm_dir && basename( $bm_dir ) === 'basemgmt' && is_dir( $bm_dir ) ) {
+$bm_raw    = trailingslashit( $bm_upload['basedir'] ) . 'basemgmt';
+$bm_base   = realpath( $bm_upload['basedir'] );
+$bm_dir    = is_link( $bm_raw ) ? false : realpath( $bm_raw );
+if ( $bm_dir && $bm_base && str_starts_with( $bm_dir, $bm_base . DIRECTORY_SEPARATOR ) && basename( $bm_dir ) === 'basemgmt' && is_dir( $bm_dir ) ) {
 	$bm_it = new RecursiveIteratorIterator(
 		new RecursiveDirectoryIterator( $bm_dir, FilesystemIterator::SKIP_DOTS ),
 		RecursiveIteratorIterator::CHILD_FIRST
@@ -153,6 +157,7 @@ if ( $bm_dir && basename( $bm_dir ) === 'basemgmt' && is_dir( $bm_dir ) ) {
 // ── Transients ────────────────────────────────────────────────────────────────
 delete_transient('bm_weather_cache');
 delete_transient('basemgmt_license_status_cache');
+delete_transient('basemgmt_license_remote_fail');
 
 // ── Cron events ───────────────────────────────────────────────────────────────
 $cron_hooks = [
