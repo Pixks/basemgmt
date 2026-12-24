@@ -72,7 +72,7 @@ final class FormsController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function list_forms(WP_REST_Request $request): WP_REST_Response {
+	public function list_forms(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$forms   = FormRepository::get_for_camp($camp_id);
 
@@ -91,7 +91,7 @@ final class FormsController extends BaseController {
 		return new WP_REST_Response(['forms' => $out], 200);
 	}
 
-	public function get_form(WP_REST_Request $request): WP_REST_Response {
+	public function get_form(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$form_id = (int) $request->get_param('id');
 
@@ -131,7 +131,7 @@ final class FormsController extends BaseController {
 		], 200);
 	}
 
-	public function list_submissions(WP_REST_Request $request): WP_REST_Response {
+	public function list_submissions(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 
 		$filters = ['camp_id' => $camp_id];
@@ -149,7 +149,7 @@ final class FormsController extends BaseController {
 		return new WP_REST_Response(['submissions' => $out], 200);
 	}
 
-	public function get_submission(WP_REST_Request $request): WP_REST_Response {
+	public function get_submission(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$sub_id  = (int) $request->get_param('id');
 
@@ -265,7 +265,7 @@ final class FormsController extends BaseController {
 		], 201);
 	}
 
-	public function download_attachment(WP_REST_Request $request): WP_REST_Response {
+	public function download_attachment(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$sub_id  = (int) $request->get_param('id');
 		$att_id  = (int) $request->get_param('att_id');

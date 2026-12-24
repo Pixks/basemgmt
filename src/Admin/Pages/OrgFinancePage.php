@@ -122,6 +122,12 @@ final class OrgFinancePage {
 			exit;
 		}
 
+		if ( ! $this->package_numbers_valid() ) {
+			AdminMenu::set_notice(__('Ceny nie mogą być ujemne, a stawka VAT musi mieścić się w zakresie 0–100%.', 'basemgmt'), 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-org-finance&action=' . ($id > 0 ? "edit&id={$id}" : 'new')));
+			exit;
+		}
+
 		if ( $id > 0 ) {
 			unset($pkg_data['created_by']);
 			$wpdb->update($pkg_table, $pkg_data, ['id' => $id]);
@@ -205,6 +211,29 @@ final class OrgFinancePage {
 
 		wp_safe_redirect(admin_url("admin.php?page=basemgmt-org-finance&action=edit&id={$id}"));
 		exit;
+	}
+
+	private function package_numbers_valid(): bool {
+		$flat = static function ( $value ): array {
+			$out = [];
+			array_walk_recursive($value, static function ( $v ) use ( &$out ) { $out[] = $v; });
+			return $out;
+		};
+		$check = static function ( array $values, bool $percent ): bool {
+			foreach ( $values as $v ) {
+				$v = str_replace(',', '.', trim((string) $v));
+				if ( $v === '' ) continue;
+				$n = $percent ? \BaseMgmt\Core\Validator::percent($v) : \BaseMgmt\Core\Validator::non_negative($v);
+				if ( $n === null ) return false;
+			}
+			return true;
+		};
+		return $check($flat($_POST['line_price'] ?? []), false)
+			&& $check($flat($_POST['accom_price'] ?? []), false)
+			&& $check($flat($_POST['diet_slot_price'] ?? []), false)
+			&& $check($flat($_POST['line_vat'] ?? []), true)
+			&& $check($flat($_POST['accom_vat'] ?? []), true)
+			&& $check($flat($_POST['diet_slot_vat'] ?? []), true);
 	}
 
 	public function handle_delete(): void {

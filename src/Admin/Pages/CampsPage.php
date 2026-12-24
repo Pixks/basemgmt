@@ -315,8 +315,9 @@ final class CampsPage {
 		$id       = (int) ($_POST['camp_id'] ?? 0);
 		$campData = $this->collect_camp_data();
 
-		if ( $campData['name'] === '' ) {
-			AdminMenu::set_notice(__('Nazwa obozu jest wymagana.', 'basemgmt'), 'error');
+		$campError = $this->validate_camp_data($campData);
+		if ( $campError !== '' ) {
+			AdminMenu::set_notice($campError, 'error');
 			$this->redirect_back($id ? "basemgmt-camps&action=edit&id={$id}#bm-section-overview" : 'basemgmt-camps&action=new');
 			return;
 		}
@@ -374,7 +375,7 @@ final class CampsPage {
 			]
 		);
 
-		AdminMenu::set_notice(__('Etap workflow i automatyczna checklista zostały zapisane.', 'basemgmt'));
+		AdminMenu::set_notice(__('Etap workflow został zapisany.', 'basemgmt'));
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-process");
 	}
 
@@ -385,6 +386,13 @@ final class CampsPage {
 
 		$camp_id        = $this->require_camp_id();
 		$organizer_data = $this->collect_organizer_data();
+
+		$org_error = $this->validate_organizer_data($organizer_data);
+		if ( $org_error !== '' ) {
+			AdminMenu::set_notice($org_error, 'error');
+			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-organizer");
+			return;
+		}
 
 		CampCaseRepository::save_organizer($camp_id, $organizer_data);
 		CampWorkflowAutomationRepository::evaluate_camp($camp_id);
@@ -456,8 +464,9 @@ final class CampsPage {
 		$id       = (int) ($_POST['camp_id'] ?? 0);
 		$campData = $this->collect_camp_data();
 
-		if ( $campData['name'] === '' ) {
-			AdminMenu::set_notice(__('Nazwa obozu jest wymagana.', 'basemgmt'), 'error');
+		$campError = $this->validate_camp_data($campData);
+		if ( $campError !== '' ) {
+			AdminMenu::set_notice($campError, 'error');
 			$this->redirect_back($id ? "basemgmt-camps&action=edit&id={$id}" : 'basemgmt-camps&action=new');
 			return;
 		}
@@ -473,6 +482,12 @@ final class CampsPage {
 		$old_stage      = (string) ($case_existing->process_stage ?? CampCaseRepository::STAGE_INQUIRY);
 		$caseData       = $this->collect_case_data();
 		$organizerData  = $this->collect_organizer_data();
+		$org_error      = $this->validate_organizer_data($organizerData);
+		if ( $org_error !== '' ) {
+			AdminMenu::set_notice($org_error, 'error');
+			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-organizer");
+			return;
+		}
 		$prearrivalData = $this->collect_prearrival_data();
 
 		if ( ! CampCaseRepository::can_transition($old_stage, (string) ($caseData['process_stage'] ?? CampCaseRepository::STAGE_INQUIRY)) ) {
@@ -1188,6 +1203,59 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 	/**
 	 * @return array{name:string,start_date:string,end_date:string,status:string}
 	 */
+	private function validate_damage_input(): string {
+		if ( sanitize_text_field(wp_unslash($_POST['damage_name'] ?? '')) === '' ) {
+			return __('Nazwa szkody jest wymagana.', 'basemgmt');
+		}
+		$cost = str_replace(',', '.', (string) wp_unslash($_POST['damage_cost'] ?? '0'));
+		if ( $cost !== '' && \BaseMgmt\Core\Validator::non_negative($cost) === null ) {
+			return __('Koszt szkody musi być liczbą nieujemną.', 'basemgmt');
+		}
+		return '';
+	}
+
+	private function validate_organizer_data( array $org ): string {
+		foreach ( ['contact_email', 'settlement_contact_email'] as $f ) {
+			$raw = trim((string) wp_unslash($_POST[$f] ?? ''));
+			if ( $raw !== '' && ! is_email($raw) ) {
+				return __('Adres e-mail organizatora jest nieprawidłowy.', 'basemgmt');
+			}
+		}
+		$nip = preg_replace('/[\s-]|^PL/i', '', (string) $org['billing_tax_id']);
+		if ( $nip !== '' ) {
+			$w = [6, 5, 7, 2, 3, 4, 5, 6, 7];
+			$ok = preg_match('/^\d{10}$/', $nip) === 1;
+			if ( $ok ) {
+				$sum = 0;
+				foreach ( $w as $i => $weight ) { $sum += $weight * (int) $nip[$i]; }
+				$ok = $sum % 11 === (int) $nip[9];
+			}
+			if ( ! $ok ) {
+				return __('Nieprawidłowy numer NIP.', 'basemgmt');
+			}
+		}
+		$acc = preg_replace('/[\s-]|^PL/i', '', (string) $org['bank_account']);
+		if ( $acc !== '' && preg_match('/^\d{26}$/', $acc) !== 1 ) {
+			return __('Numer konta bankowego musi mieć 26 cyfr (IBAN PL).', 'basemgmt');
+		}
+		return '';
+	}
+
+	private function validate_camp_data( array $data ): string {
+		if ( $data['name'] === '' ) {
+			return __('Nazwa obozu jest wymagana.', 'basemgmt');
+		}
+		foreach ( ['start_date', 'end_date'] as $field ) {
+			if ( $data[$field] !== '' && ! \BaseMgmt\Core\Validator::date($data[$field]) ) {
+				return __('Nieprawidłowa data obozu.', 'basemgmt');
+			}
+		}
+		if ( $data['start_date'] !== '' && $data['end_date'] !== '' && $data['end_date'] < $data['start_date'] ) {
+			return __('Data zakończenia obozu nie może być wcześniejsza niż data rozpoczęcia.', 'basemgmt');
+		}
+		return '';
+	}
+
 	private function collect_camp_data(): array {
 		return [
 			'name'       => sanitize_text_field(wp_unslash($_POST['name'] ?? '')),
@@ -1484,13 +1552,19 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			$this->redirect_back('basemgmt-camps');
 			return;
 		}
+		$damage_error = $this->validate_damage_input();
+		if ( $damage_error !== '' ) {
+			AdminMenu::set_notice($damage_error, 'error');
+			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-finance");
+			return;
+		}
 		global $wpdb;
 		$wpdb->insert(Schema::table('camp_damages'), [
 			'camp_id'     => $camp_id,
 			'name'        => sanitize_text_field(wp_unslash($_POST['damage_name'] ?? '')),
 			'description' => sanitize_textarea_field(wp_unslash($_POST['damage_description'] ?? '')),
 			'cost'        => (float) str_replace(',', '.', $_POST['damage_cost'] ?? '0'),
-			'status'      => sanitize_key($_POST['damage_status'] ?? 'reported'),
+			'status'      => \BaseMgmt\Core\Validator::whitelist(sanitize_key($_POST['damage_status'] ?? ''), ['reported', 'investigating', 'settled', 'dismissed'], 'reported'),
 		]);
 		AdminMenu::set_notice(__('Szkoda dodana.', 'basemgmt'));
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-finance");
@@ -1543,7 +1617,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$equip_id   = (int) ($_POST['equip_id']   ?? 0);
 		$qty        = max(0, (int) ($_POST['qty']  ?? 0));
 		$is_loss    = ! empty($_POST['is_loss']);
-		$loss_amt   = $is_loss ? (float) str_replace(',', '.', ($_POST['loss_amount'] ?? '0')) : 0.0;
+		$loss_amt   = $is_loss ? max(0.0, (float) str_replace(',', '.', ($_POST['loss_amount'] ?? '0'))) : 0.0;
 		$loss_desc  = $is_loss ? sanitize_text_field(wp_unslash($_POST['loss_description'] ?? '')) : '';
 
 		if ( $equip_id <= 0 || $camp_id <= 0 ) {
@@ -1582,8 +1656,13 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			AdminMenu::set_notice(__('Strata zarejestrowana i zapisana w finansach.', 'basemgmt'));
 		} else {
 			$new_returned = min((int) $row->issued_qty, (int) $row->returned_qty + $qty);
+			$actual_qty   = $new_returned - (int) $row->returned_qty;
 			$wpdb->update(Schema::table('camp_equipment'), ['returned_qty' => $new_returned], ['id' => $equip_id]);
-			AdminMenu::set_notice(sprintf(__('Zarejestrowano zwrot %d szt.', 'basemgmt'), $qty));
+			if ( $actual_qty < $qty ) {
+				AdminMenu::set_notice(sprintf(__('Zarejestrowano zwrot %1$d szt. (przycięto do liczby wydanych; żądano %2$d).', 'basemgmt'), $actual_qty, $qty), 'warning');
+			} else {
+				AdminMenu::set_notice(sprintf(__('Zarejestrowano zwrot %d szt.', 'basemgmt'), $actual_qty));
+			}
 		}
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-equipment");
 	}
@@ -1709,9 +1788,20 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$doc_id  = (int) ($_POST['doc_id'] ?? 0);
 		$content = wp_kses_post(wp_unslash($_POST['html_content'] ?? ''));
 		global $wpdb;
-		$wpdb->update(Schema::table('camp_documents'), [
+		$updated = $wpdb->update(Schema::table('camp_documents'), [
 			'html_content' => $content,
 		], ['id' => $doc_id, 'camp_id' => $camp_id]);
+		if ( $updated ) {
+			$vt   = Schema::table('camp_document_versions');
+			$next = (int) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(MAX(version_number), 0) + 1 FROM {$vt} WHERE document_id = %d", $doc_id));
+			$wpdb->insert($vt, [
+				'document_id'    => $doc_id,
+				'camp_id'        => $camp_id,
+				'version_number' => $next,
+				'change_summary' => __('Edycja treści dokumentu', 'basemgmt'),
+				'created_by'     => get_current_user_id(),
+			]);
+		}
 		AdminMenu::set_notice(__('Treść dokumentu zapisana.', 'basemgmt'));
 		wp_safe_redirect(admin_url("admin.php?page=basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents"));
 		exit;
@@ -1847,12 +1937,18 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-finance");
 			return;
 		}
+		$damage_error = $this->validate_damage_input();
+		if ( $damage_error !== '' ) {
+			AdminMenu::set_notice($damage_error, 'error');
+			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-finance");
+			return;
+		}
 		global $wpdb;
 		$wpdb->update(Schema::table('camp_damages'), [
 			'name'        => sanitize_text_field(wp_unslash($_POST['damage_name'] ?? '')),
 			'description' => sanitize_textarea_field(wp_unslash($_POST['damage_description'] ?? '')),
 			'cost'        => (float) str_replace(',', '.', $_POST['damage_cost'] ?? '0'),
-			'status'      => sanitize_key($_POST['damage_status'] ?? 'reported'),
+			'status'      => \BaseMgmt\Core\Validator::whitelist(sanitize_key($_POST['damage_status'] ?? ''), ['reported', 'investigating', 'settled', 'dismissed'], 'reported'),
 		], ['id' => $damage_id, 'camp_id' => $camp_id]);
 		AdminMenu::set_notice(__('Szkoda zaktualizowana.', 'basemgmt'));
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-finance");

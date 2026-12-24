@@ -39,7 +39,7 @@ final class WeatherController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function get_weather(WP_REST_Request $request): WP_REST_Response {
+	public function get_weather(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$service = new WeatherService();
 		$weather = $service->get_weather();
 		$alerts  = WeatherAlertRepository::get_active();
@@ -63,7 +63,7 @@ final class WeatherController extends BaseController {
 		]);
 	}
 
-	public function force_refresh(WP_REST_Request $request): WP_REST_Response {
+	public function force_refresh(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		// SEC-05: check_ajax_referer() było błędne w kontekście REST API –
 		// nonce REST trafia w nagłówku X-WP-Nonce, nie w $_REQUEST.
 		// permission_callback (manage_basemgmt) już zapewnia wymaganą kontrolę dostępu.

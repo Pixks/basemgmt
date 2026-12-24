@@ -38,7 +38,7 @@ final class HelpController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function list_articles(WP_REST_Request $request): WP_REST_Response {
+	public function list_articles(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$filters = ['status' => 'published'];
 
 		$type     = sanitize_key($request->get_param('type')     ?? '');
@@ -61,7 +61,7 @@ final class HelpController extends BaseController {
 		]);
 	}
 
-	public function get_article(WP_REST_Request $request): WP_REST_Response {
+	public function get_article(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$id      = (int) $request->get_param('id');
 		$article = HelpRepository::get($id);
 

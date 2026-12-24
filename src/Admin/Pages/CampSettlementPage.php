@@ -196,6 +196,16 @@ final class CampSettlementPage {
 			default  => CampSettlementRepository::STATUS_DRAFT,
 		};
 
+		$issue_in = sanitize_text_field(wp_unslash((string) ($_POST['issue_date'] ?? '')));
+		$due_in   = sanitize_text_field(wp_unslash((string) ($_POST['due_date'] ?? '')));
+		if ( ( $issue_in !== '' && ! \BaseMgmt\Core\Validator::date($issue_in) )
+			|| ( $due_in !== '' && ! \BaseMgmt\Core\Validator::date($due_in) )
+			|| ( $issue_in !== '' && $due_in !== '' && $due_in < $issue_in ) ) {
+			AdminMenu::set_notice(__('Nieprawidłowe daty: termin płatności nie może być wcześniejszy niż data wystawienia.', 'basemgmt'), 'error');
+			$this->redirect_back($camp_id);
+			return;
+		}
+
 		// Save settlement header.
 		CampSettlementRepository::save($settlement_id, [
 			'status'               => $new_status,

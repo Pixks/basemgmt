@@ -50,7 +50,7 @@ final class ReportsController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function get_today(WP_REST_Request $request): WP_REST_Response {
+	public function get_today(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$today   = gmdate('Y-m-d');
 
@@ -74,9 +74,16 @@ final class ReportsController extends BaseController {
 		]);
 	}
 
-	public function save_draft(WP_REST_Request $request): WP_REST_Response {
+	public function save_draft(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		if ( ! wp_verify_nonce( (string) $request->get_param('nonce'), 'bm_panel' ) ) {
 			return $this->error( 'bm_invalid_nonce', __( 'Nieprawidłowy token. Odśwież stronę.', 'basemgmt' ), 403 );
+		}
+
+		foreach ( ['participants', 'staff', 'workers'] as $field ) {
+			$val = $request->get_param($field);
+			if ( $val !== null && ( ! is_numeric($val) || (int) $val < 0 || (int) $val > 100000 ) ) {
+				return $this->error('invalid_count', __('Liczby w meldunku muszą mieścić się w zakresie 0–100000.', 'basemgmt'), 422);
+			}
 		}
 
 		$camp_id  = (int) $request->get_param('_camp_id');
@@ -107,9 +114,16 @@ final class ReportsController extends BaseController {
 		return new WP_REST_Response(['report' => $this->format_report($row)], 200);
 	}
 
-	public function submit_report(WP_REST_Request $request): WP_REST_Response {
+	public function submit_report(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		if ( ! wp_verify_nonce( (string) $request->get_param('nonce'), 'bm_panel' ) ) {
 			return $this->error( 'bm_invalid_nonce', __( 'Nieprawidłowy token. Odśwież stronę.', 'basemgmt' ), 403 );
+		}
+
+		foreach ( ['participants', 'staff', 'workers'] as $field ) {
+			$val = $request->get_param($field);
+			if ( $val !== null && ( ! is_numeric($val) || (int) $val < 0 || (int) $val > 100000 ) ) {
+				return $this->error('invalid_count', __('Liczby w meldunku muszą mieścić się w zakresie 0–100000.', 'basemgmt'), 422);
+			}
 		}
 
 		$camp_id  = (int) $request->get_param('_camp_id');
@@ -156,7 +170,7 @@ final class ReportsController extends BaseController {
 		return new WP_REST_Response(['report' => $this->format_report($row)], 200);
 	}
 
-	public function get_history(WP_REST_Request $request): WP_REST_Response {
+	public function get_history(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$limit   = max(1, min(200, (int) ($request->get_param('limit') ?? 30)));
 		$rows    = DailyCountRepository::get_history($camp_id, $limit);

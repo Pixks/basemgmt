@@ -109,14 +109,31 @@ final class PlanTemplatesPage {
 		$template_id = (int) ($_POST['template_id'] ?? 0);
 		$item_id     = (int) ($_POST['item_id']     ?? 0);
 
+		$title     = sanitize_text_field($_POST['item_title'] ?? '');
+		$time_from = trim((string) ($_POST['time_from'] ?? ''));
+		$time_to   = trim((string) ($_POST['time_to'] ?? ''));
+		$error     = '';
+		if ( $title === '' ) {
+			$error = __('Podaj tytuł pozycji.', 'basemgmt');
+		} elseif ( ( $time_from !== '' && ! \BaseMgmt\Core\Validator::time($time_from) ) || ( $time_to !== '' && ! \BaseMgmt\Core\Validator::time($time_to) ) ) {
+			$error = __('Nieprawidłowa godzina.', 'basemgmt');
+		} elseif ( $time_from !== '' && $time_to !== '' && $time_to < $time_from ) {
+			$error = __('Godzina końcowa nie może być wcześniejsza niż początkowa.', 'basemgmt');
+		}
+		if ( $error ) {
+			AdminMenu::set_notice($error, 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-plan-templates&bm_action=edit&id=' . $template_id));
+			exit;
+		}
+
 		PlanTemplateRepository::save_item([
 			'id'           => $item_id,
 			'template_id'  => $template_id,
-			'time_from'    => sanitize_text_field($_POST['time_from']    ?? ''),
-			'time_to'      => sanitize_text_field($_POST['time_to']      ?? ''),
-			'title'        => sanitize_text_field($_POST['item_title']   ?? ''),
+			'time_from'    => $time_from,
+			'time_to'      => $time_to,
+			'title'        => $title,
 			'description'  => sanitize_textarea_field($_POST['description'] ?? ''),
-			'category'     => sanitize_key($_POST['category']            ?? ScheduleRepository::CAT_INNE),
+			'category'     => \BaseMgmt\Core\Validator::whitelist(sanitize_key($_POST['category'] ?? ''), array_keys(ScheduleRepository::CATEGORIES), ScheduleRepository::CAT_INNE),
 			'is_mandatory' => (int) ($_POST['is_mandatory']              ?? 0),
 			'sort_order'   => (int) ($_POST['sort_order']                ?? 0),
 		]);
@@ -158,7 +175,7 @@ final class PlanTemplatesPage {
 			exit;
 		}
 
-		$count = PlanTemplateRepository::apply_to_plan($template_id, $plan_id, $replace);
+		$count = PlanTemplateRepository::apply_to_plan($template_id, $plan_id, $replace, true);
 		OperationLogger::log('template_applied', 'plan', $plan_id, "template_id={$template_id} items={$count}");
 
 		AdminMenu::set_notice(

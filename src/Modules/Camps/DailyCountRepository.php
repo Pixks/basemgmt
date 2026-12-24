@@ -32,6 +32,10 @@ final class DailyCountRepository {
 	): bool {
 		global $wpdb;
 
+		if ( ! \BaseMgmt\Core\Validator::date($count_date) || $participants < 0 || $staff < 0 || $workers < 0 ) {
+			return false;
+		}
+
 		$existing = self::get_by_date($camp_id, $count_date);
 
 		// Never downgrade a submitted report back to draft.

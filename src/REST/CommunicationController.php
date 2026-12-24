@@ -54,7 +54,7 @@ final class CommunicationController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function list_threads(WP_REST_Request $request): WP_REST_Response {
+	public function list_threads(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$threads = ConversationRepository::get_all_threads(['camp_id' => $camp_id]);
 
@@ -106,7 +106,7 @@ final class CommunicationController extends BaseController {
 		return new WP_REST_Response(['thread_id' => $thread_id], 201);
 	}
 
-	public function get_thread(WP_REST_Request $request): WP_REST_Response {
+	public function get_thread(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id   = (int) $request->get_param('_camp_id');
 		$thread_id = (int) $request->get_param('id');
 

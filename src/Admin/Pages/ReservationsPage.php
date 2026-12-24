@@ -95,6 +95,22 @@ final class ReservationsPage {
 			'total_units'               => max(0, (int) ($_POST['total_units'] ?? 0)),
 		];
 
+		$error = '';
+		if ( $data['name'] === '' ) {
+			$error = __('Podaj nazwę zasobu.', 'basemgmt');
+		} elseif ( ! \BaseMgmt\Core\Validator::time($data['available_from']) || ! \BaseMgmt\Core\Validator::time($data['available_to']) || $data['available_to'] <= $data['available_from'] ) {
+			$error = __('Godziny dostępności są nieprawidłowe (koniec musi być później niż początek).', 'basemgmt');
+		} elseif ( \BaseMgmt\Core\Validator::non_negative($_POST['cost_per_reservation'] ?? '0') === null && str_replace(',', '.', (string) ($_POST['cost_per_reservation'] ?? '0')) !== '' ) {
+			$error = __('Koszt nie może być ujemny.', 'basemgmt');
+		}
+		if ( $error ) {
+			AdminMenu::set_notice($error, 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-reservations&bm_action=' . ($id ? 'edit_resource&id=' . $id : 'new_resource')));
+			exit;
+		}
+		$data['type']   = \BaseMgmt\Core\Validator::whitelist($data['type'], array_keys(ResourceRepository::TYPES), ResourceRepository::TYPE_OTHER);
+		$data['status'] = \BaseMgmt\Core\Validator::whitelist($data['status'], ['active', 'inactive'], 'active');
+
 		if ( $id ) {
 			ResourceRepository::update($id, $data);
 			AdminMenu::set_notice(__('Zasób zaktualizowany.', 'basemgmt'));
@@ -194,6 +210,9 @@ final class ReservationsPage {
 				'too_short'        => __('Czas rezerwacji jest za krótki.', 'basemgmt'),
 				'too_long'         => __('Czas rezerwacji jest za długi.', 'basemgmt'),
 				'units_required'   => __('Podaj liczbę sztuk do wypożyczenia.', 'basemgmt'),
+				'invalid_input'    => __('Podaj poprawną datę i godziny rezerwacji.', 'basemgmt'),
+				'invalid_range'    => __('Godzina końcowa musi być późniejsza niż początkowa.', 'basemgmt'),
+				'camp_limit'       => __('Osiągnięto limit rezerwacji dla obozu.', 'basemgmt'),
 				'units_unavailable'=> __('Niewystarczająca liczba dostępnych sztuk.', 'basemgmt'),
 			];
 			AdminMenu::set_notice($msgs[$result['error']] ?? __('Błąd tworzenia rezerwacji.', 'basemgmt'), 'error');
