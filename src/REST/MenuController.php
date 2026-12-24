@@ -44,7 +44,7 @@ final class MenuController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function get_menu(WP_REST_Request $request): WP_REST_Response {
+	public function get_menu(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$date = sanitize_text_field($request->get_param('date') ?? gmdate('Y-m-d'));
 		if ( ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ) {
 			$date = gmdate('Y-m-d');
@@ -58,7 +58,7 @@ final class MenuController extends BaseController {
 		]);
 	}
 
-	public function get_dates(WP_REST_Request $request): WP_REST_Response {
+	public function get_dates(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$camp    = CampRepository::get($camp_id);
 
@@ -75,7 +75,7 @@ final class MenuController extends BaseController {
 		return new WP_REST_Response(['dates' => $dates]);
 	}
 
-	public function get_week(WP_REST_Request $request): WP_REST_Response {
+	public function get_week(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$from = sanitize_text_field($request->get_param('from') ?? gmdate('Y-m-d'));
 		if ( ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ) {
 			$from = gmdate('Y-m-d');

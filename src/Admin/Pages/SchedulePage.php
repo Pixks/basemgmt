@@ -65,8 +65,9 @@ final class SchedulePage {
 		$status    = sanitize_key($_POST['plan_status'] ?? ScheduleRepository::PLAN_ACTIVE);
 		$title     = sanitize_text_field($_POST['plan_title'] ?? '');
 
-		if ( ! $plan_date ) {
-			AdminMenu::set_notice(__('Podaj datę planu.', 'basemgmt'), 'error');
+		$plan_date = (string) \BaseMgmt\Core\Validator::date($plan_date);
+		if ( ! $id && $plan_date === '' ) {
+			AdminMenu::set_notice(__('Podaj poprawną datę planu.', 'basemgmt'), 'error');
 			wp_safe_redirect(admin_url('admin.php?page=basemgmt-schedule'));
 			exit;
 		}
@@ -117,13 +118,33 @@ final class SchedulePage {
 		$item_id  = (int) ($_POST['item_id']  ?? 0);
 		$user_id  = get_current_user_id();
 
+		$category   = \BaseMgmt\Core\Validator::whitelist(sanitize_key($_POST['category'] ?? ''), array_keys(ScheduleRepository::CATEGORIES), ScheduleRepository::CAT_INNE);
+		$title      = sanitize_text_field($_POST['item_title'] ?? '');
+		$time_from  = trim((string) ($_POST['time_from'] ?? ''));
+		$time_to    = trim((string) ($_POST['time_to'] ?? ''));
+		$error      = '';
+		if ( $title === '' ) {
+			$error = __('Podaj tytuł pozycji.', 'basemgmt');
+		} elseif ( $time_from !== '' && ! \BaseMgmt\Core\Validator::time($time_from) ) {
+			$error = __('Nieprawidłowa godzina początkowa.', 'basemgmt');
+		} elseif ( $time_to !== '' && ! \BaseMgmt\Core\Validator::time($time_to) ) {
+			$error = __('Nieprawidłowa godzina końcowa.', 'basemgmt');
+		} elseif ( $time_from !== '' && $time_to !== '' && $time_to < $time_from ) {
+			$error = __('Godzina końcowa nie może być wcześniejsza niż początkowa.', 'basemgmt');
+		}
+		if ( $error ) {
+			AdminMenu::set_notice($error, 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-schedule&bm_action=edit&id=' . $plan_id));
+			exit;
+		}
+
 		$data = [
 			'plan_id'          => $plan_id,
-			'time_from'        => sanitize_text_field($_POST['time_from']        ?? ''),
-			'time_to'          => sanitize_text_field($_POST['time_to']          ?? ''),
-			'title'            => sanitize_text_field($_POST['item_title']       ?? ''),
+			'time_from'        => $time_from,
+			'time_to'          => $time_to,
+			'title'            => $title,
 			'description'      => sanitize_textarea_field($_POST['description']  ?? ''),
-			'category'         => sanitize_key($_POST['category']                ?? ScheduleRepository::CAT_INNE),
+			'category'         => $category,
 			'item_status'      => sanitize_key($_POST['item_status']             ?? ScheduleRepository::ITEM_ACTIVE),
 			'is_mandatory'     => (int) ($_POST['is_mandatory']                  ?? 0),
 			'sort_order'       => (int) ($_POST['sort_order']                    ?? 0),
@@ -159,8 +180,10 @@ final class SchedulePage {
 		$from    = sanitize_text_field($_POST['copy_from'] ?? '');
 		$to      = sanitize_text_field($_POST['copy_to']   ?? '');
 		$user_id = get_current_user_id();
-		if ( ! $from || ! $to ) {
-			AdminMenu::set_notice(__('Podaj daty kopiowania.', 'basemgmt'), 'error');
+		$from = (string) \BaseMgmt\Core\Validator::date($from);
+		$to   = (string) \BaseMgmt\Core\Validator::date($to);
+		if ( $from === '' || $to === '' ) {
+			AdminMenu::set_notice(__('Podaj poprawne daty kopiowania.', 'basemgmt'), 'error');
 			wp_safe_redirect(admin_url('admin.php?page=basemgmt-schedule'));
 			exit;
 		}
@@ -192,8 +215,10 @@ final class SchedulePage {
 		$existing_mode = sanitize_key($_POST['bulk_existing_mode'] ?? 'skip');
 		$user_id       = get_current_user_id();
 
-		if ( ! $date_from || ! $date_to ) {
-			AdminMenu::set_notice(__('Podaj zakres dat.', 'basemgmt'), 'error');
+		$date_from = (string) \BaseMgmt\Core\Validator::date($date_from);
+		$date_to   = (string) \BaseMgmt\Core\Validator::date($date_to);
+		if ( $date_from === '' || $date_to === '' ) {
+			AdminMenu::set_notice(__('Podaj poprawny zakres dat.', 'basemgmt'), 'error');
 			wp_safe_redirect(admin_url('admin.php?page=basemgmt-schedule'));
 			exit;
 		}

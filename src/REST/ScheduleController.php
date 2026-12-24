@@ -37,7 +37,7 @@ final class ScheduleController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function get_schedule(WP_REST_Request $request): WP_REST_Response {
+	public function get_schedule(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$date    = sanitize_text_field($request->get_param('date') ?? gmdate('Y-m-d'));
 
@@ -53,7 +53,7 @@ final class ScheduleController extends BaseController {
 		]);
 	}
 
-	public function get_dates(WP_REST_Request $request): WP_REST_Response {
+	public function get_dates(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$camp    = CampRepository::get($camp_id);
 

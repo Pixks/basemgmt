@@ -80,7 +80,7 @@ final class AuthController extends BaseController {
 			if ( isset($result['locked_until']) ) {
 				$data['locked_until'] = $result['locked_until'];
 			}
-			return $this->ok($data, 401);
+			return $this->ok($data, isset($result['locked_until']) ? 429 : 401);
 		}
 
 		return $this->ok([

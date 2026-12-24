@@ -67,7 +67,7 @@ final class MenuPage {
 		$id   = (int) ($_POST['meal_day_id'] ?? 0);
 		$date = sanitize_text_field($_POST['meal_date'] ?? '');
 
-		if ( ! $date || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ) {
+		if ( ! \BaseMgmt\Core\Validator::date($date) ) {
 			AdminMenu::set_notice(__('Nieprawidłowa data.', 'basemgmt'), 'error');
 			wp_safe_redirect(wp_get_referer() ?: admin_url('admin.php?page=basemgmt-menu'));
 			exit;

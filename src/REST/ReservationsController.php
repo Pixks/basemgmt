@@ -59,14 +59,14 @@ final class ReservationsController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function get_resources(WP_REST_Request $request): WP_REST_Response {
+	public function get_resources(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$resources = ResourceRepository::get_active();
 		return new WP_REST_Response([
 			'resources' => array_map([$this, 'format_resource'], $resources),
 		]);
 	}
 
-	public function get_slots(WP_REST_Request $request): WP_REST_Response {
+	public function get_slots(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$resource_id = (int) $request->get_param('resource_id');
 		$date        = sanitize_text_field($request->get_param('date') ?? gmdate('Y-m-d'));
 
@@ -94,7 +94,7 @@ final class ReservationsController extends BaseController {
 		]);
 	}
 
-	public function get_my_reservations(WP_REST_Request $request): WP_REST_Response {
+	public function get_my_reservations(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
 		$status  = sanitize_key($request->get_param('status') ?? '');
 		$filters = $status ? ['status' => $status] : [];
@@ -123,6 +123,7 @@ final class ReservationsController extends BaseController {
 			'start_time'  => sanitize_text_field($request->get_param('start_time')  ?? ''),
 			'end_time'    => sanitize_text_field($request->get_param('end_time')    ?? ''),
 			'purpose'     => sanitize_textarea_field($request->get_param('purpose') ?? ''),
+			'reserved_units' => max(0, (int) ($request->get_param('reserved_units') ?? 0)),
 		]);
 
 		if ( isset($result['error']) ) {
@@ -132,6 +133,11 @@ final class ReservationsController extends BaseController {
 				'unavailable' => __('Zasób jest niedostępny lub poza godzinami dostępności.', 'basemgmt'),
 				'too_short'   => __('Czas rezerwacji jest za krótki.', 'basemgmt'),
 				'too_long'    => __('Czas rezerwacji jest za długi.', 'basemgmt'),
+				'invalid_input'    => __('Podaj poprawną datę i godziny rezerwacji.', 'basemgmt'),
+				'invalid_range'    => __('Godzina końcowa musi być późniejsza niż początkowa.', 'basemgmt'),
+				'camp_limit'       => __('Osiągnięto limit rezerwacji dla obozu.', 'basemgmt'),
+				'units_required'   => __('Podaj liczbę sztuk do wypożyczenia.', 'basemgmt'),
+				'units_unavailable'=> __('Niewystarczająca liczba dostępnych sztuk.', 'basemgmt'),
 				'db_error'    => __('Błąd zapisu. Spróbuj ponownie.', 'basemgmt'),
 			];
 			$http = $result['error'] === 'conflict' ? 409 : ($result['error'] === 'db_error' ? 500 : 422);

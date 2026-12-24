@@ -44,6 +44,10 @@ final class MealOptionsPage {
 			AdminMenu::set_notice(__('Dieta zapisana.', 'basemgmt'));
 		}
 
+		if ( ! $name ) {
+			AdminMenu::set_notice(__('Podaj nazwę diety.', 'basemgmt'), 'error');
+		}
+
 		wp_safe_redirect(admin_url('admin.php?page=basemgmt-meal-options&tab=diets'));
 		exit;
 	}
@@ -76,6 +80,10 @@ final class MealOptionsPage {
 				'sort_order' => (int) ($_POST['sort_order'] ?? 0),
 			]);
 			AdminMenu::set_notice(__('Miejsce wydawania zapisane.', 'basemgmt'));
+		}
+
+		if ( ! $name ) {
+			AdminMenu::set_notice(__('Podaj nazwę miejsca wydawania.', 'basemgmt'), 'error');
 		}
 
 		wp_safe_redirect(admin_url('admin.php?page=basemgmt-meal-options&tab=locations'));
