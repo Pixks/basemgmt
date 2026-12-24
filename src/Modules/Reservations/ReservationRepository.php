@@ -132,6 +132,19 @@ final class ReservationRepository {
 		$end_time    = sanitize_text_field($data['end_time']);
 		$purpose     = sanitize_textarea_field($data['purpose'] ?? '');
 
+		$t = Schema::table('resource_reservations');
+
+		// 0. Basic input validation.
+		$res_date   = (string) \BaseMgmt\Core\Validator::date($res_date);
+		$start_time = (string) \BaseMgmt\Core\Validator::time($start_time);
+		$end_time   = (string) \BaseMgmt\Core\Validator::time($end_time);
+		if ( $res_date === '' || $start_time === '' || $end_time === '' ) {
+			return ['error' => 'invalid_input'];
+		}
+		if ( $end_time <= $start_time ) {
+			return ['error' => 'invalid_range'];
+		}
+
 		// 1. Load resource (outside transaction – read-only check).
 		$resource = ResourceRepository::get($resource_id);
 		if ( ! $resource || $resource->status !== 'active' ) {
@@ -184,15 +197,16 @@ final class ReservationRepository {
 			}
 		}
 
-		// 5c. Per-unit inventory check.
+		// 5c. Per-unit inventory check (only overlapping reservations on the same day count).
 		$reserved_units = max(0, (int) ($data['reserved_units'] ?? 0));
-		if ( isset($resource->pricing_mode) && $resource->pricing_mode === 'per_unit' ) {
+		$unit_based     = isset($resource->pricing_mode) && $resource->pricing_mode === 'per_unit' && (int) ($resource->total_units ?? 0) > 0;
+		if ( $unit_based ) {
 			$total_units = (int) ($resource->total_units ?? 0);
 			if ( $total_units > 0 ) {
 				$already_reserved = (int) $wpdb->get_var($wpdb->prepare(
 					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					"SELECT COALESCE(SUM(reserved_units),0) FROM $t WHERE resource_id = %d AND status IN (" . implode(',', array_fill(0, count(self::BLOCKING_STATUSES), '%s')) . ")",
-					array_merge([$resource_id], self::BLOCKING_STATUSES)
+					"SELECT COALESCE(SUM(reserved_units),0) FROM $t WHERE resource_id = %d AND res_date = %s AND start_time < %s AND end_time > %s AND status IN (" . implode(',', array_fill(0, count(self::BLOCKING_STATUSES), '%s')) . ")",
+					...array_merge([$resource_id, $res_date, $end_time, $start_time], self::BLOCKING_STATUSES)
 				));
 				if ( $reserved_units <= 0 ) {
 					return ['error' => 'units_required'];
@@ -202,8 +216,6 @@ final class ReservationRepository {
 				}
 			}
 		}
-
-		$t = Schema::table('resource_reservations');
 
 		// 6. BEGIN TRANSACTION + SELECT FOR UPDATE (prevents race conditions).
 		$wpdb->query('START TRANSACTION');
@@ -221,7 +233,7 @@ final class ReservationRepository {
 			...array_merge([$resource_id, $res_date], self::BLOCKING_STATUSES, [$end_time, $start_time])
 		));
 
-		if ( $conflict > 0 ) {
+		if ( ! $unit_based && $conflict > 0 ) {
 			$wpdb->query('ROLLBACK');
 			return ['error' => 'conflict'];
 		}
