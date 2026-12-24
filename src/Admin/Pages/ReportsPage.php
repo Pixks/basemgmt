@@ -59,8 +59,9 @@ final class ReportsPage {
 		$date     = sanitize_text_field($_POST['count_date'] ?? '');
 		$redirect = admin_url('admin.php?page=basemgmt-reports');
 
-		if ( ! $camp_id || ! $date ) {
-			AdminMenu::set_notice(__('Nieprawidłowe dane.', 'basemgmt'), 'error');
+		$counts = [(int) ($_POST['participants'] ?? 0), (int) ($_POST['staff'] ?? 0), (int) ($_POST['workers'] ?? 0)];
+		if ( ! $camp_id || ! \BaseMgmt\Core\Validator::date($date) || min($counts) < 0 ) {
+			AdminMenu::set_notice(__('Nieprawidłowe dane (data lub liczby ujemne).', 'basemgmt'), 'error');
 			wp_safe_redirect($redirect);
 			exit;
 		}
@@ -73,7 +74,7 @@ final class ReportsPage {
 			(int) ($_POST['workers']      ?? 0),
 			sanitize_textarea_field($_POST['notes'] ?? ''),
 			null,
-			sanitize_key($_POST['status'] ?? DailyCountRepository::STATUS_DRAFT)
+			\BaseMgmt\Core\Validator::whitelist(sanitize_key($_POST['status'] ?? ''), [DailyCountRepository::STATUS_DRAFT, DailyCountRepository::STATUS_SUBMITTED], DailyCountRepository::STATUS_DRAFT)
 		);
 
 		if ( $ok ) {

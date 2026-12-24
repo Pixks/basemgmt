@@ -43,6 +43,14 @@ final class OrgAccommodationsPage {
 			return;
 		}
 
+		$rate = str_replace(',', '.', (string) wp_unslash($_POST['rate_per_night'] ?? '0'));
+		$vat  = str_replace(',', '.', (string) wp_unslash($_POST['default_vat'] ?? '0'));
+		if ( ( $rate !== '' && \BaseMgmt\Core\Validator::non_negative($rate) === null ) || ( $vat !== '' && \BaseMgmt\Core\Validator::percent($vat) === null ) ) {
+			AdminMenu::set_notice(__('Cena nie może być ujemna, a VAT musi mieścić się w zakresie 0–100%.', 'basemgmt'), 'error');
+			$this->redirect($id ? "basemgmt-org-accommodations&action=edit&id={$id}" : 'basemgmt-org-accommodations&action=new');
+			return;
+		}
+
 		$data = [
 			'name'          => $name,
 			'description'   => sanitize_textarea_field(wp_unslash($_POST['description'] ?? '')),

@@ -59,6 +59,16 @@ final class SettingsPage {
 		Capabilities::require_admin();
 		check_admin_referer('bm_save_settings');
 
+		$tab_back = sanitize_key($_POST['_bm_current_tab'] ?? 'email');
+		foreach ( ['from_email', 'admin_notify_email', 'bm_notify_task_email', 'bm_notify_doc_email'] as $email_field ) {
+			$raw = trim((string) wp_unslash($_POST[$email_field] ?? ''));
+			if ( $raw !== '' && ! is_email($raw) ) {
+				AdminMenu::set_notice(sprintf(__('Nieprawidłowy adres e-mail w polu „%s”. Ustawienia nie zostały zapisane.', 'basemgmt'), $email_field), 'error');
+				wp_safe_redirect(admin_url('admin.php?page=basemgmt-settings&tab=' . $tab_back));
+				exit;
+			}
+		}
+
 		EmailService::save_settings(wp_parse_args($_POST, EmailService::get_settings()));
 		$pdf_settings = PdfSettings::get_settings();
 		PdfSettings::save_settings(wp_parse_args($_POST, [
@@ -95,6 +105,11 @@ final class SettingsPage {
 		check_admin_referer('bm_send_test_email');
 
 		$to = sanitize_email($_POST['test_email'] ?? get_option('admin_email'));
+		if ( ! is_email($to) ) {
+			AdminMenu::set_notice(__('Podaj poprawny adres e-mail odbiorcy testu.', 'basemgmt'), 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-settings&tab=email'));
+			exit;
+		}
 		$ok = EmailService::send(
 			$to,
 			EmailService::subject(__('Test powiadomień email', 'basemgmt')),

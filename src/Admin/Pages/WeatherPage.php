@@ -56,9 +56,17 @@ final class WeatherPage {
 		Capabilities::require_admin();
 		check_admin_referer('bm_save_weather_settings');
 
+		$lat = trim(str_replace(',', '.', sanitize_text_field($_POST['latitude'] ?? '')));
+		$lon = trim(str_replace(',', '.', sanitize_text_field($_POST['longitude'] ?? '')));
+		if ( ( $lat !== '' && ( ! is_numeric($lat) || abs((float) $lat) > 90 ) ) || ( $lon !== '' && ( ! is_numeric($lon) || abs((float) $lon) > 180 ) ) ) {
+			AdminMenu::set_notice(__('Nieprawidłowe współrzędne (szerokość −90…90, długość −180…180).', 'basemgmt'), 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-weather'));
+			exit;
+		}
+
 		WeatherService::save_settings([
-			'latitude'      => sanitize_text_field($_POST['latitude']      ?? ''),
-			'longitude'     => sanitize_text_field($_POST['longitude']     ?? ''),
+			'latitude'      => $lat,
+			'longitude'     => $lon,
 			'location_name' => sanitize_text_field($_POST['location_name'] ?? ''),
 			'timezone'      => sanitize_text_field($_POST['timezone']      ?? 'Europe/Warsaw'),
 		]);
@@ -85,10 +93,25 @@ final class WeatherPage {
 		$valid_from  = sanitize_text_field($_POST['valid_from']  ?? '');
 		$valid_until = sanitize_text_field($_POST['valid_until'] ?? '');
 
+		$title = sanitize_text_field($_POST['title'] ?? '');
+		$error = '';
+		if ( $title === '' ) {
+			$error = __('Podaj tytuł komunikatu.', 'basemgmt');
+		} elseif ( ( $valid_from !== '' && strtotime($valid_from) === false ) || ( $valid_until !== '' && strtotime($valid_until) === false ) ) {
+			$error = __('Nieprawidłowa data ważności.', 'basemgmt');
+		} elseif ( $valid_from !== '' && $valid_until !== '' && strtotime($valid_until) < strtotime($valid_from) ) {
+			$error = __('Data końca nie może być wcześniejsza niż początek.', 'basemgmt');
+		}
+		if ( $error ) {
+			AdminMenu::set_notice($error, 'error');
+			wp_safe_redirect(admin_url('admin.php?page=basemgmt-weather&bm_action=' . ($id ? 'edit_alert&id=' . $id : 'new_alert')));
+			exit;
+		}
+
 		$data = [
-			'title'       => sanitize_text_field($_POST['title']    ?? ''),
+			'title'       => $title,
 			'message'     => sanitize_textarea_field($_POST['message'] ?? ''),
-			'type'        => sanitize_key($_POST['type']             ?? WeatherAlertRepository::TYPE_INFO),
+			'type'        => \BaseMgmt\Core\Validator::whitelist(sanitize_key($_POST['type'] ?? ''), [WeatherAlertRepository::TYPE_INFO, WeatherAlertRepository::TYPE_WARNING, WeatherAlertRepository::TYPE_DANGER], WeatherAlertRepository::TYPE_INFO),
 			'source'      => WeatherAlertRepository::SOURCE_MANUAL,
 			'is_active'   => (int) isset($_POST['is_active']),
 			'is_urgent'   => (int) isset($_POST['is_urgent']),

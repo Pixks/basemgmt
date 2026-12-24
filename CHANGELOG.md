@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Naprawy (testy E2E)
+
+- REST: kontrolery zwracają `WP_Error` poprawnie (koniec fatali na ścieżkach błędów)
+- Plan dnia: reorder AJAX, walidacja dat/godzin/kategorii, szablony bez duplikatów
+- Rezerwacje: poprawka SQL i limitu sztuk dla zasobów per-jednostka
+- Nowy `Core\Validator` i walidacje: obozy, szkody, zasoby, pogoda, meldunki, ustawienia, pakiety/noclegi/diety (cena, VAT), rozliczenie (daty), kadra (e-mail, obóz), organizator (NIP, konto, e-mail)
+- Logowanie: HTTP 429 przy blokadzie konta; wersje dokumentów zapisują się przy edycji treści; poprawny komunikat zwrotu sprzętu
+
 ## [2.0.0-beta] – 2026-08-15
 
 Pierwsze wydanie **beta** — konsolidacja wszystkich alpha. Wszystkie kluczowe moduły obozu są kompletne i gotowe do testów integracyjnych.

@@ -88,6 +88,24 @@ final class StaffPage {
 			return;
 		}
 
+		$raw_email = trim((string) wp_unslash($_POST['email'] ?? ''));
+		if ( $raw_email !== '' && ! is_email($raw_email) ) {
+			AdminMenu::set_notice(__('Podany adres e-mail jest nieprawidłowy.', 'basemgmt'), 'error');
+			$this->redirect_back($id ? "basemgmt-staff&action=edit&id=$id" : 'basemgmt-staff&action=new');
+			return;
+		}
+
+		global $wpdb;
+		$camp_exists = $wpdb->get_var($wpdb->prepare(
+			'SELECT COUNT(*) FROM ' . \BaseMgmt\Database\Schema::table('camps') . ' WHERE id = %d',
+			$data['camp_id']
+		));
+		if ( ! $camp_exists ) {
+			AdminMenu::set_notice(__('Wybrany obóz nie istnieje.', 'basemgmt'), 'error');
+			$this->redirect_back($id ? "basemgmt-staff&action=edit&id=$id" : 'basemgmt-staff&action=new');
+			return;
+		}
+
 		if ( $id ) {
 			StaffRepository::update($id, $data);
 			AdminMenu::set_notice(__('Osoba zaktualizowana.', 'basemgmt'));

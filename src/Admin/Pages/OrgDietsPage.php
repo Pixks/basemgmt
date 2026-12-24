@@ -60,6 +60,16 @@ final class OrgDietsPage {
 			return;
 		}
 
+		foreach ( self::meal_slots() as $slot_key => $_ ) {
+			$p = str_replace(',', '.', (string) wp_unslash($_POST['slot_price'][$slot_key] ?? '0'));
+			$v = str_replace(',', '.', (string) wp_unslash($_POST['slot_vat'][$slot_key] ?? '0'));
+			if ( ( $p !== '' && \BaseMgmt\Core\Validator::non_negative($p) === null ) || ( $v !== '' && \BaseMgmt\Core\Validator::percent($v) === null ) ) {
+				AdminMenu::set_notice(__('Cena nie może być ujemna, a VAT musi mieścić się w zakresie 0–100%.', 'basemgmt'), 'error');
+				wp_safe_redirect(admin_url('admin.php?page=basemgmt-org-diets&action=' . ($id > 0 ? "edit&id={$id}" : 'new')));
+				exit;
+			}
+		}
+
 		$data = [
 			'name'       => $name,
 			'diet_info'  => sanitize_textarea_field(wp_unslash($_POST['diet_info'] ?? '')),

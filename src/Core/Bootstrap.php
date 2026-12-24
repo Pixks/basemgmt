@@ -170,7 +170,11 @@ final class Bootstrap {
 		if ( empty($order) ) {
 			wp_send_json_error('no_data');
 		}
-		\BaseMgmt\Modules\Schedule\ScheduleRepository::reorder_items($order);
+		$first = \BaseMgmt\Modules\Schedule\ScheduleRepository::get_item((int) $order[0]);
+		if ( ! $first ) {
+			wp_send_json_error('not_found', 404);
+		}
+		\BaseMgmt\Modules\Schedule\ScheduleRepository::reorder_items((int) $first->plan_id, $order);
 		wp_send_json_success();
 	}
 

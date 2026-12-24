@@ -102,7 +102,7 @@ final class FolderController extends BaseController {
 
 	// ── Handlers ──────────────────────────────────────────────────────────────
 
-	public function get_documents(WP_REST_Request $request): WP_REST_Response {
+	public function get_documents(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		global $wpdb;
 		$table = Schema::table('doc_library');
 		$rows  = $wpdb->get_results(
@@ -121,7 +121,7 @@ final class FolderController extends BaseController {
 		]);
 	}
 
-	public function get_camp_documents(WP_REST_Request $request): WP_REST_Response {
+	public function get_camp_documents(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		global $wpdb;
 		$camp_id = (int) $request->get_param('_camp_id');
 		$table   = Schema::table('camp_documents');
@@ -153,7 +153,7 @@ final class FolderController extends BaseController {
 		]);
 	}
 
-	public function get_damages(WP_REST_Request $request): WP_REST_Response {
+	public function get_damages(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		global $wpdb;
 		$camp_id = (int) $request->get_param('_camp_id');
 		$table   = Schema::table('camp_damages');
@@ -190,6 +190,9 @@ final class FolderController extends BaseController {
 		if ( empty($name) ) {
 			return $this->error('missing_name', __('Nazwa szkody jest wymagana.', 'basemgmt'), 422);
 		}
+		if ( $cost < 0 ) {
+			return $this->error('invalid_cost', __('Koszt szkody nie może być ujemny.', 'basemgmt'), 422);
+		}
 
 		global $wpdb;
 		$table  = Schema::table('camp_damages');
@@ -211,7 +214,7 @@ final class FolderController extends BaseController {
 		);
 	}
 
-	public function get_declaration(WP_REST_Request $request): WP_REST_Response {
+	public function get_declaration(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		global $wpdb;
 		$camp_id    = (int) $request->get_param('_camp_id');
 		$decl_table = Schema::table('camp_declarations');
@@ -308,7 +311,7 @@ final class FolderController extends BaseController {
 		]);
 	}
 
-	public function get_decl_docs(WP_REST_Request $request): WP_REST_Response {
+	public function get_decl_docs(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		global $wpdb;
 		$camp_id = (int) $request->get_param('_camp_id');
 		$table   = Schema::table('camp_decl_docs');
@@ -375,7 +378,7 @@ final class FolderController extends BaseController {
 		return $this->ok(['message' => __('Dokument zatwierdzony.', 'basemgmt')]);
 	}
 
-	public function get_equipment(WP_REST_Request $request): WP_REST_Response {
+	public function get_equipment(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		global $wpdb;
 		$camp_id = (int) $request->get_param('_camp_id');
 		$table   = Schema::table('camp_equipment');
