@@ -118,6 +118,7 @@ delete_option('bm_report_interval');
 delete_option('bm_lockout_minutes');
 
 delete_option('basemgmt_update_channel');
+delete_option('basemgmt_signed_docs_migrated');
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $wpdb->query( $wpdb->prepare(
 	"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",

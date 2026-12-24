@@ -101,7 +101,7 @@ final class Bootstrap {
 
 	public function maybe_run_migrations(): void {
 		$stored = get_option('basemgmt_db_version', '');
-		if ( $stored !== BASEMGMT_VERSION ) {
+		if ( $stored !== BASEMGMT_VERSION || ! get_option('basemgmt_signed_docs_migrated') ) {
 			\BaseMgmt\Database\Schema::create_tables();
 			update_option('basemgmt_db_version', BASEMGMT_VERSION);
 		}

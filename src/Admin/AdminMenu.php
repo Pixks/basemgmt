@@ -555,6 +555,7 @@ final class AdminMenu {
 			'bm_send_camp_doc'                 => [$this->camps, 'handle_send_camp_doc'],
 			'bm_delete_camp_doc'               => [$this->camps, 'handle_delete_camp_doc'],
 			'bm_sign_camp_doc'                 => [$this->camps, 'handle_sign_camp_doc'],
+			'bm_download_signed_doc'           => [$this->camps, 'handle_download_signed_doc'],
 			'bm_save_camp_doc_content'         => [$this->camps, 'handle_save_camp_doc_content'],
 			// Declaration docs
 			'bm_add_camp_decl_custom'          => [$this->camps, 'handle_add_camp_decl_custom'],

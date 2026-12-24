@@ -10,6 +10,7 @@ use BaseMgmt\Core\OperationLogger;
 use BaseMgmt\Database\Schema;
 use BaseMgmt\Modules\Camps\CampCaseRepository;
 use BaseMgmt\Modules\Camps\CampRepository;
+use BaseMgmt\Modules\Camps\SignedDocumentStorage;
 use BaseMgmt\Modules\Camps\CampWorkflowAutomationRepository;
 use BaseMgmt\Admin\Pages\CampSettlementPage;
 
@@ -911,7 +912,11 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$doc_id  = (int) ($_GET['doc_id'] ?? 0);
 		check_admin_referer("bm_delete_camp_doc_{$doc_id}");
 		global $wpdb;
-		$wpdb->delete(Schema::table('camp_documents'), ['id' => $doc_id, 'camp_id' => $camp_id, 'locked' => 0]);
+		$old_path = (string) $wpdb->get_var($wpdb->prepare('SELECT signed_file_path FROM ' . Schema::table('camp_documents') . ' WHERE id = %d AND camp_id = %d AND locked = 0', $doc_id, $camp_id));
+		$deleted  = $wpdb->delete(Schema::table('camp_documents'), ['id' => $doc_id, 'camp_id' => $camp_id, 'locked' => 0]);
+		if ( $deleted && $old_path !== '' ) {
+			SignedDocumentStorage::delete($old_path);
+		}
 		AdminMenu::set_notice(__('Dokument usunięty.', 'basemgmt'));
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents");
 	}
@@ -1853,6 +1858,32 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-finance");
 	}
 
+	// ── Signed document download ──────────────────────────────────────────────
+
+	public function handle_download_signed_doc(): void {
+		Capabilities::require_admin();
+		$doc_id = (int) ($_GET['doc_id'] ?? 0);
+		check_admin_referer("bm_download_signed_doc_{$doc_id}");
+		global $wpdb;
+		$stored = (string) $wpdb->get_var($wpdb->prepare('SELECT signed_file_path FROM ' . Schema::table('camp_documents') . ' WHERE id = %d', $doc_id));
+		$path   = $stored !== '' ? SignedDocumentStorage::resolve($stored) : '';
+		if ( $path === '' ) {
+			wp_die(__('Plik nie istnieje.', 'basemgmt'), 404);
+		}
+		$mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path);
+		$ext  = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'][$mime] ?? '';
+		if ( $ext === '' ) {
+			wp_die(__('Niedozwolony typ pliku.', 'basemgmt'), 403);
+		}
+		nocache_headers();
+		header('Content-Type: ' . $mime);
+		header('X-Content-Type-Options: nosniff');
+		header('Content-Disposition: attachment; filename="podpisany-dokument-' . $doc_id . '.' . $ext . '"');
+		header('Content-Length: ' . filesize($path));
+		readfile($path);
+		exit;
+	}
+
 	// ── Document signing handler ──────────────────────────────────────────────
 
 	public function handle_sign_camp_doc(): void {
@@ -1915,25 +1946,26 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			}
 		}
 
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-
-		$upload = wp_handle_upload($_FILES['signed_file'], ['test_form' => false]);
-		if ( isset($upload['error']) ) {
-			AdminMenu::set_notice(sprintf(__('Błąd uploadu: %s', 'basemgmt'), $upload['error']), 'error');
+		$stored = SignedDocumentStorage::store_uploaded($tmp_check);
+		if ( $stored === '' ) {
+			AdminMenu::set_notice(__('Błąd uploadu: nie można zapisać pliku.', 'basemgmt'), 'error');
 			$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents");
 			return;
 		}
 
 		global $wpdb;
+		$old_path = (string) $wpdb->get_var($wpdb->prepare('SELECT signed_file_path FROM ' . Schema::table('camp_documents') . ' WHERE id = %d AND camp_id = %d', $doc_id, $camp_id));
 		$wpdb->update(Schema::table('camp_documents'), [
-			'status'          => 'signed',
-			'signed_method'   => $method,
-			'signed_at'       => current_time('mysql'),
-			'signed_by'       => get_current_user_id(),
-			'signed_file_url' => $upload['url'],
+			'status'           => 'signed',
+			'signed_method'    => $method,
+			'signed_at'        => current_time('mysql'),
+			'signed_by'        => get_current_user_id(),
+			'signed_file_url'  => '',
+			'signed_file_path' => $stored,
 		], ['id' => $doc_id, 'camp_id' => $camp_id]);
+		if ( $old_path !== '' ) {
+			SignedDocumentStorage::delete($old_path);
+		}
 
 		AdminMenu::set_notice(__('Dokument oznaczony jako podpisany.', 'basemgmt'));
 		$this->redirect_back("basemgmt-camps&action=edit&id={$camp_id}#bm-section-documents");

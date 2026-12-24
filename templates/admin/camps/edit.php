@@ -659,8 +659,8 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 									<?php if ( ! empty($doc->signed_at) ) : ?>
 										<?php echo esc_html(substr($doc->signed_at, 0, 10)); ?><br>
 										<span><?php echo esc_html($doc->signed_method === 'qualified' ? __('kwalifikowany', 'basemgmt') : __('skan', 'basemgmt')); ?></span>
-										<?php if ( ! empty($doc->signed_file_url) ) : ?>
-											<br><a href="<?php echo esc_url($doc->signed_file_url); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Pobierz podpisany', 'basemgmt'); ?></a>
+										<?php if ( ! empty($doc->signed_file_path) ) : ?>
+											<br><a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=bm_download_signed_doc&doc_id=' . (int) $doc->id), 'bm_download_signed_doc_' . (int) $doc->id)); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Pobierz podpisany', 'basemgmt'); ?></a>
 										<?php endif; ?>
 									<?php else : ?>—<?php endif; ?>
 								</td>
