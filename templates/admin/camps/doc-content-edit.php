@@ -85,13 +85,24 @@ $editor_settings = [
 <?php endif; ?>
 <?php
 // Trigger print window if redirected back after finalize.
-$open_print = sanitize_url(wp_unslash($_GET['bm_open_print'] ?? ''));
+$open_print = wp_validate_redirect(sanitize_url(wp_unslash($_GET['bm_open_print'] ?? '')), '');
+if ( $open_print !== '' ) {
+	$open_host = wp_parse_url($open_print, PHP_URL_HOST);
+	if ( $open_host && $open_host !== wp_parse_url(admin_url(), PHP_URL_HOST) && $open_host !== wp_parse_url(home_url(), PHP_URL_HOST) ) {
+		$open_print = '';
+	}
+}
 if ( ! empty($open_print) ) : ?>
 <script>
 (function() {
 	var printUrl = <?php echo wp_json_encode($open_print); ?>;
 	if ( printUrl ) {
-		window.open(printUrl, '_blank');
+		try {
+			var u = new URL(printUrl, window.location.origin);
+			if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin === window.location.origin) {
+				window.open(u.href, '_blank', 'noopener,noreferrer');
+			}
+		} catch (e) {}
 	}
 })();
 </script>

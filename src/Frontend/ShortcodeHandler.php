@@ -203,10 +203,10 @@ final class ShortcodeHandler {
 			if ( str_starts_with( $redirect_raw, '/' ) && ! str_starts_with( $redirect_raw, '//' ) ) {
 				$redirect_url = esc_url( home_url( $redirect_raw ) );
 			} else {
-				$redirect_url = esc_url( $redirect_raw );
+				$redirect_url = esc_url( wp_validate_redirect( esc_url_raw( $redirect_raw, [ 'http', 'https' ] ), '' ) );
 			}
 			$js_condition    = $show_if_logged ? '!v' : 'v';
-			$js_url          = wp_json_encode( $redirect_url );
+			$js_url          = esc_attr( wp_json_encode( $redirect_url ) );
 			$redirect_snippet = sprintf(
 				' x-init="(function(){ var go = function(v){ if (%s){ window.location.href = %s; } }; go($store.bm.authenticated); $watch(\'$store.bm.authenticated\', go); })()"',
 				$js_condition,
@@ -300,7 +300,7 @@ final class ShortcodeHandler {
 			if ( str_starts_with( $redirect_raw, '/' ) && ! str_starts_with( $redirect_raw, '//' ) ) {
 				$redirect_url = esc_url( home_url( $redirect_raw ) );
 			} else {
-				$redirect_url = esc_url( $redirect_raw );
+				$redirect_url = esc_url( wp_validate_redirect( esc_url_raw( $redirect_raw, [ 'http', 'https' ] ), '' ) );
 			}
 		}
 		$redirect_attr = $redirect_url ? ' data-bm-redirect="' . esc_attr( $redirect_url ) . '"' : '';
@@ -590,7 +590,7 @@ final class ShortcodeHandler {
 				.       '<strong x-text="doc.title"></strong>'
 				.       '<p class="bm-ui__muted" x-show="doc.description" x-text="doc.description"></p>'
 				.     '</div>'
-				.     '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
+				.     '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener noreferrer" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
 				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !documents.length && !error">' . esc_html__('Brak dokumentów w bibliotece.', 'basemgmt') . '</p>'
@@ -613,7 +613,7 @@ final class ShortcodeHandler {
 				.       '<strong x-text="doc.title"></strong>'
 				.       '<span class="bm-ui__badge" :class="statusClass(doc.status)" x-text="statusLabel(doc.status)"></span>'
 				.     '</div>'
-				.     '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
+				.     '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener noreferrer" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
 				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !documents.length && !error">' . esc_html__('Brak dokumentów przypisanych do obozu.', 'basemgmt') . '</p>'
@@ -706,7 +706,7 @@ final class ShortcodeHandler {
 				.       '<span class="bm-ui__badge" :class="statusClass(doc)" x-text="statusLabel(doc)"></span>'
 				.     '</div>'
 				.     '<div class="bm-ui__actions">'
-				.       '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
+				.       '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener noreferrer" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
 				.       '<button class="bm-ui__btn bm-ui__btn--small" @click="approve(doc.id)" :disabled="approving === doc.id" x-show="!doc.camp_approved_at" x-text="approving === doc.id ? \'Zatwierdzanie\u2026\' : \'Zatwierdź\'"></button>'
 				.   '</div>'
 				. '</template>'
@@ -780,6 +780,14 @@ final class ShortcodeHandler {
 		$atts    = shortcode_atts( [ 'var' => '', 'fallback' => '' ], is_array($atts) ? $atts : [] );
 		$var     = sanitize_key( $atts['var'] );
 		$session = SessionManager::current();
+		if ( $session ) {
+			if ( ! defined('DONOTCACHEPAGE') ) {
+				define('DONOTCACHEPAGE', true);
+			}
+			if ( ! headers_sent() ) {
+				nocache_headers();
+			}
+		}
 
 		$staff = null;
 		if ( $session && $session->staff_id ) {

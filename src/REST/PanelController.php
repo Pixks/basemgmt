@@ -126,6 +126,11 @@ final class PanelController extends BaseController {
 		$staff_id = (int) $request->get_param('_staff_id');
 		$today    = gmdate('Y-m-d');
 
+		$existing = DailyCountRepository::get_by_date($camp_id, $today);
+		if ( $existing && $existing->status === DailyCountRepository::STATUS_SUBMITTED ) {
+			return $this->error('report_already_submitted', __('Meldunek został już wysłany.', 'basemgmt'), 409);
+		}
+
 		$ok = DailyCountRepository::upsert(
 			$camp_id,
 			$today,
@@ -194,9 +199,19 @@ final class PanelController extends BaseController {
 			return $this->error('bm_validation', __('Nieprawidłowy format daty. Wymagany format: RRRR-MM-DD.', 'basemgmt'));
 		}
 
+		if ( $valid_from > $valid_until ) {
+			return $this->error('bm_validation', __('Data początkowa nie może być późniejsza niż końcowa.', 'basemgmt'), 422);
+		}
+
+		$title   = (string) $request->get_param('title');
+		$content = (string) $request->get_param('content');
+		if ( mb_strlen($title) > 200 || mb_strlen($content) > 20000 ) {
+			return $this->error('bm_validation', __('Tytuł (maks. 200 znaków) lub treść (maks. 20000 znaków) jest zbyt długa.', 'basemgmt'), 422);
+		}
+
 		$id = AnnouncementRepository::insert([
-			'title'               => $request->get_param('title'),
-			'content'             => $request->get_param('content'),
+			'title'               => $title,
+			'content'             => $content,
 			'status'              => 'pending',
 			'is_urgent'           => 0,
 			'priority'            => 0,

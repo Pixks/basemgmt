@@ -79,11 +79,19 @@ final class CommunicationController extends BaseController {
 		if ( ! $subject || ! $content ) {
 			return $this->error('missing_fields', __('Temat i treść są wymagane.', 'basemgmt'));
 		}
+		if ( mb_strlen($subject) > 200 || mb_strlen($content) > 20000 ) {
+			return $this->error('field_too_long', __('Temat (maks. 200 znaków) lub treść (maks. 20000 znaków) jest zbyt długa.', 'basemgmt'), 422);
+		}
+
+		$priority = sanitize_key($request->get_param('priority') ?? ConversationRepository::PRIORITY_NORMAL);
+		if ( ! array_key_exists($priority, ConversationRepository::PRIORITIES) ) {
+			$priority = ConversationRepository::PRIORITY_NORMAL;
+		}
 
 		$thread_id = ConversationRepository::create_thread([
 			'camp_id'             => $camp_id,
 			'subject'             => $subject,
-			'priority'            => sanitize_key($request->get_param('priority') ?? 'normal'),
+			'priority'            => $priority,
 			'created_by_staff_id' => $staff_id,
 		]);
 
@@ -139,6 +147,9 @@ final class CommunicationController extends BaseController {
 		$content = wp_kses_post($request->get_param('content') ?? '');
 		if ( ! $content ) {
 			return $this->error('missing_content', __('Treść wiadomości jest wymagana.', 'basemgmt'));
+		}
+		if ( mb_strlen($content) > 20000 ) {
+			return $this->error('field_too_long', __('Treść jest zbyt długa (maks. 20000 znaków).', 'basemgmt'), 422);
 		}
 
 		$msg_id = ConversationRepository::add_message([

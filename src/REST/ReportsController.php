@@ -172,7 +172,7 @@ final class ReportsController extends BaseController {
 
 	public function get_history(WP_REST_Request $request): \WP_REST_Response|\WP_Error {
 		$camp_id = (int) $request->get_param('_camp_id');
-		$limit   = min((int) ($request->get_param('limit') ?? 30), 90);
+		$limit   = max(1, min(200, (int) ($request->get_param('limit') ?? 30)));
 		$rows    = DailyCountRepository::get_history($camp_id, $limit);
 
 		return new WP_REST_Response([

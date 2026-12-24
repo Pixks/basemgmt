@@ -81,7 +81,7 @@ final class CommunicationPage {
 
 		$camp_id  = (int) ($_POST['camp_id']  ?? 0);
 		$subject  = sanitize_text_field($_POST['subject']  ?? '');
-		$content  = wp_kses_post($_POST['content'] ?? '');
+		$content  = wp_kses_post(wp_unslash($_POST['content'] ?? ''));
 		$priority = sanitize_key($_POST['priority'] ?? ConversationRepository::PRIORITY_NORMAL);
 		$is_urgent = (int) ($_POST['is_urgent'] ?? 0);
 
@@ -123,7 +123,7 @@ final class CommunicationPage {
 		check_admin_referer('bm_admin_reply');
 
 		$thread_id = (int) ($_POST['thread_id'] ?? 0);
-		$content   = wp_kses_post($_POST['content'] ?? '');
+		$content   = wp_kses_post(wp_unslash($_POST['content'] ?? ''));
 
 		if ( ! $thread_id || ! $content ) {
 			AdminMenu::set_notice(__('Treść wiadomości jest wymagana.', 'basemgmt'), 'error');
@@ -160,12 +160,19 @@ final class CommunicationPage {
 			exit;
 		}
 
-		ConversationRepository::update_thread($thread_id, [
-			'status'      => sanitize_key($_POST['status'] ?? ''),
-			'priority'    => sanitize_key($_POST['priority'] ?? ''),
+		$status   = sanitize_key($_POST['status'] ?? '');
+		$priority = sanitize_key($_POST['priority'] ?? '');
+		$update   = [
 			'is_urgent'   => (int) ($_POST['is_urgent'] ?? 0),
 			'assigned_to' => (int) ($_POST['assigned_to'] ?? 0) ?: null,
-		]);
+		];
+		if ( isset(ConversationRepository::STATUSES[ $status ]) ) {
+			$update['status'] = $status;
+		}
+		if ( isset(ConversationRepository::PRIORITIES[ $priority ]) ) {
+			$update['priority'] = $priority;
+		}
+		ConversationRepository::update_thread($thread_id, $update);
 
 		AdminMenu::set_notice(__('Wątek zaktualizowany.', 'basemgmt'));
 		wp_safe_redirect(admin_url('admin.php?page=basemgmt-communication&bm_action=view&id=' . $thread_id));

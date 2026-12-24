@@ -55,7 +55,12 @@ window.bmLogin = function () {
 				// Trigger a custom event so Breakdance visibility conditions can react.
 				window.dispatchEvent(new CustomEvent('bm:login', { detail: data }));
 				if (redirectUrl) {
-					window.location.href = redirectUrl;
+					try {
+						const target = new URL(redirectUrl, window.location.origin);
+						if ((target.protocol === 'http:' || target.protocol === 'https:') && target.origin === window.location.origin) {
+							window.location.href = target.href;
+						}
+					} catch (e) {}
 				}
 			} else {
 				this.error = data.message || 'Nieprawidłowe dane logowania.';
@@ -207,7 +212,7 @@ window.bmDailyCount = function () {
  *       <h3 x-text="ann.title"></h3>
  *       <p  x-html="ann.content"></p>
  *       <small x-text="'Do: ' + ann.valid_until"></small>
- *       <a :href="ann.attachment_url" x-show="ann.attachment_url" target="_blank">Załącznik</a>
+ *       <a :href="ann.attachment_url" x-show="ann.attachment_url" target="_blank" rel="noopener noreferrer">Załącznik</a>
  *     </div>
  *   </template>
  *

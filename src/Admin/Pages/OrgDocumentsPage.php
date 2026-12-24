@@ -68,7 +68,7 @@ final class OrgDocumentsPage {
 		$doc_type = sanitize_key($_POST['doc_type'] ?? self::DOC_TYPE_DOCUMENT);
 		$auto_add = (int) ! empty($_POST['auto_add']);
 		$file_id  = (int) ($_POST['file_id'] ?? 0);
-		$file_url = esc_url_raw($_POST['file_url'] ?? '');
+		$file_url = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name = sanitize_file_name($_POST['file_name'] ?? '');
 
 		if ( empty($title) ) {
@@ -122,7 +122,7 @@ final class OrgDocumentsPage {
 
 		$doc_id    = (int) ($_POST['doc_id'] ?? 0);
 		$file_id   = (int) ($_POST['file_id'] ?? 0);
-		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name = sanitize_file_name(wp_unslash($_POST['file_name'] ?? ''));
 
 		if ( $doc_id <= 0 || empty($file_url) ) {

@@ -9,19 +9,30 @@ defined('ABSPATH') || exit;
 final class DeveloperOverride {
 
 	public const CONFIG_CONSTANT = 'BASEMGMT_DEV_LICENSE_OVERRIDE';
-	private const ACCESS_KEY_HASH = 'f62b20adb55ecff91deb8ed5654b38d85628c71c6923a1864a501efa33fb27fb';
+	public const HASH_CONSTANT   = 'BASEMGMT_DEV_LICENSE_OVERRIDE_HASH';
 
+	/**
+	 * Requires BOTH constants in wp-config.php:
+	 *  - BASEMGMT_DEV_LICENSE_OVERRIDE      the secret key,
+	 *  - BASEMGMT_DEV_LICENSE_OVERRIDE_HASH hash_hmac('sha256', key, wp_salt('auth')) – site-specific.
+	 *
+	 * Generate the hash on the target site (the value is bound to its auth salt):
+	 *   wp eval 'echo hash_hmac("sha256", "YOUR_KEY", wp_salt("auth"));'
+	 *
+	 * Compared in constant time with hash_equals().
+	 */
 	public static function is_active(): bool {
-		if ( ! defined(self::CONFIG_CONSTANT) ) {
+		if ( ! defined(self::CONFIG_CONSTANT) || ! defined(self::HASH_CONSTANT) ) {
 			return false;
 		}
 
-		$configured_key = trim((string) constant(self::CONFIG_CONSTANT));
-		if ( '' === $configured_key ) {
+		$key  = trim((string) constant(self::CONFIG_CONSTANT));
+		$hash = strtolower(trim((string) constant(self::HASH_CONSTANT)));
+		if ( '' === $key || '' === $hash ) {
 			return false;
 		}
 
-		return hash_equals(self::ACCESS_KEY_HASH, hash('sha256', $configured_key));
+		return hash_equals($hash, hash_hmac('sha256', $key, wp_salt('auth')));
 	}
 
 	public static function build_status(): array {

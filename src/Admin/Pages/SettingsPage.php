@@ -57,6 +57,9 @@ final class SettingsPage {
 
 	public function handle_save(): void {
 		Capabilities::require_admin();
+		if ( ! current_user_can('manage_options') ) {
+			wp_die(esc_html__('Brak uprawnień.', 'basemgmt'), esc_html__('Błąd', 'basemgmt'), ['response' => 403]);
+		}
 		check_admin_referer('bm_save_settings');
 
 		$tab_back = sanitize_key($_POST['_bm_current_tab'] ?? 'email');
@@ -102,6 +105,9 @@ final class SettingsPage {
 
 	public function handle_send_test(): void {
 		Capabilities::require_admin();
+		if ( ! current_user_can('manage_options') ) {
+			wp_die(esc_html__('Brak uprawnień.', 'basemgmt'), esc_html__('Błąd', 'basemgmt'), ['response' => 403]);
+		}
 		check_admin_referer('bm_send_test_email');
 
 		$to = sanitize_email($_POST['test_email'] ?? get_option('admin_email'));
@@ -224,7 +230,13 @@ final class SettingsPage {
 	// ── Backup / Import / Clear ───────────────────────────────────────────────
 
 	public function handle_backup(): void {
-		Capabilities::require_admin();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die(
+				esc_html__( 'Eksport danych wymaga uprawnień administratora.', 'basemgmt' ),
+				esc_html__( 'Brak uprawnień', 'basemgmt' ),
+				[ 'response' => 403 ]
+			);
+		}
 		check_admin_referer('bm_backup_data');
 
 		global $wpdb;
@@ -238,9 +250,16 @@ final class SettingsPage {
 		// SEC-009: Kolumny wrażliwe zawsze wykluczone z eksportu.
 		$sensitive_columns = [
 			'staff' => [ 'security_code_hash', 'failed_attempts', 'locked_until', 'permanent_lock', 'last_login' ],
+			'camp_documents' => [ 'sent_token', 'signed_file_path' ],
+			'camp_decl_docs' => [ 'sent_token', 'submitted_token' ],
+			'submission_attachments' => [ 'file_path' ],
 		];
 
 		foreach ( $tables as $key => $table ) {
+			// Live session tokens must never be exported.
+			if ( $key === 'sessions' ) {
+				continue;
+			}
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$rows = $wpdb->get_results( "SELECT * FROM `$table`", ARRAY_A );
 			$rows = $rows ?: [];
@@ -316,13 +335,16 @@ final class SettingsPage {
 		// flag blokad i liczników przez spreparowany plik backup.
 		$import_excluded = [
 			'staff' => [ 'security_code_hash', 'failed_attempts', 'locked_until', 'permanent_lock', 'last_login' ],
+			'camp_documents' => [ 'sent_token', 'signed_file_path' ],
+			'camp_decl_docs' => [ 'sent_token', 'submitted_token' ],
+			'submission_attachments' => [ 'file_path' ],
 		];
 
 		// SEC-03: Limit wierszy na tabelę zapobiega wyczerpaniu zasobów przez duże backupy.
 		$max_rows_per_table = 10000;
 
 		foreach ( $data['tables'] as $key => $rows ) {
-			if ( empty( $tables[ $key ] ) || ! is_array( $rows ) ) {
+			if ( empty( $tables[ $key ] ) || $key === 'sessions' || ! is_array( $rows ) ) {
 				continue;
 			}
 			$table = $tables[ $key ];
@@ -353,12 +375,17 @@ final class SettingsPage {
 				if ( empty( $filtered ) ) {
 					continue;
 				}
+				foreach ( $filtered as $col => $val ) {
+					if ( is_string( $val ) && preg_match( '/(^|_)(content|html|html_content|html_body|body|message)$/', (string) $col ) ) {
+						$filtered[ $col ] = wp_kses_post( $val );
+					}
+				}
 				$wpdb->insert( $table, $filtered ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$count++;
 			}
 		}
 
-		AdminMenu::set_notice( sprintf( __( 'Import zakończony – przywrócono %d rekordów.', 'basemgmt' ), $count ) );
+		AdminMenu::set_notice( sprintf( __( 'Import zakończony – przywrócono %d rekordów. Wysłane wcześniej linki do podpisu wygasły – wyślij je ponownie.', 'basemgmt' ), $count ) );
 		wp_safe_redirect( admin_url( 'admin.php?page=basemgmt-settings&tab=dane' ) );
 		exit;
 	}

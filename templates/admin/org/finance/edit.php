@@ -311,6 +311,7 @@ placeholder="<?php esc_attr_e('Wpisz typ…', 'basemgmt'); ?>">
 (function() {
 'use strict';
 
+function escH(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function fmt(v) { return v.toFixed(2).replace('.', ','); }
 
 // ── Lines ───────────────────────────────────────────────────────────────
@@ -367,9 +368,9 @@ document.getElementById('bm-add-accom').addEventListener('click', function() {
 	var tr = document.createElement('tr');
 	tr.className = 'bm-accom-row';
 	tr.innerHTML =
-		'<td><input type="hidden" name="accom_type_id[]" value="'+typeId+'">'+typeName+'</td>' +
-		'<td><input type="number" name="accom_price[]" class="widefat bm-accom-netto" step="0.01" min="0" value="'+defPrice+'"></td>' +
-		'<td><input type="number" name="accom_vat[]" class="widefat bm-accom-vat" step="0.01" min="0" max="100" value="'+defVat+'"></td>' +
+		'<td><input type="hidden" name="accom_type_id[]" value="'+escH(typeId)+'">'+escH(typeName)+'</td>' +
+		'<td><input type="number" name="accom_price[]" class="widefat bm-accom-netto" step="0.01" min="0" value="'+escH(defPrice)+'"></td>' +
+		'<td><input type="number" name="accom_vat[]" class="widefat bm-accom-vat" step="0.01" min="0" max="100" value="'+escH(defVat)+'"></td>' +
 		'<td class="bm-accom-brutto" style="font-weight:600;padding-right:6px;">'+fmt(parseFloat(defPrice)*(1+parseFloat(defVat)/100))+'</td>' +
 		'<td><input type="number" name="accom_days_before[]" class="widefat" min="0" value="30"></td>' +
 		'<td><button type="button" class="button-link bm-remove-accom">✕</button></td>';
@@ -396,7 +397,7 @@ Array.from(accomTbody.querySelectorAll('tr.bm-accom-row')).forEach(function(row)
 // ── Diets ───────────────────────────────────────────────────────────────
 var dietSel   = document.getElementById('bm-diet-select');
 var dietsWrap = document.getElementById('bm-diets-wrap');
-var mealSlots = <?php echo json_encode($meal_slots); ?>;
+var mealSlots = <?php echo wp_json_encode($meal_slots, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?>;
 
 function recalcDietBlock(block) {
 	var sumN = 0, sumB = 0;
@@ -416,6 +417,7 @@ document.getElementById('bm-add-diet').addEventListener('click', function() {
 	var opt = dietSel.options[dietSel.selectedIndex];
 	if (!opt || !opt.value) return;
 	var dietId = opt.value, dietName = opt.dataset.name || opt.text;
+	var dietIdE = escH(dietId), dietNameE = escH(dietName);
 	if (dietsWrap.querySelector('[name="diet_id_entry[]"][value="'+dietId+'"]')) {
 		bmModal.alert('Ta dieta jest już dodana.');
 		return;
@@ -425,12 +427,14 @@ document.getElementById('bm-add-diet').addEventListener('click', function() {
 	var rows = '';
 	for (var slotKey in mealSlots) {
 		var sn = (defSlots[slotKey] && defSlots[slotKey].netto) ? defSlots[slotKey].netto : '0.00';
+		sn = String(parseFloat(sn) || 0);
 		var sv = (defSlots[slotKey] && defSlots[slotKey].vat)   ? defSlots[slotKey].vat   : '0';
+		sv = String(parseFloat(sv) || 0);
 		rows += '<tr class="bm-diet-slot-row">' +
-			'<td style="text-align:center;"><input type="checkbox" name="diet_slot_enabled['+dietId+']['+slotKey+']" value="1" class="bm-slot-toggle" checked></td>' +
-			'<td>'+mealSlots[slotKey]+'</td>' +
-			'<td><input type="number" name="diet_slot_price['+dietId+']['+slotKey+']" class="widefat bm-slot-netto" step="0.01" min="0" value="'+sn+'"></td>' +
-			'<td><input type="number" name="diet_slot_vat['+dietId+']['+slotKey+']" class="widefat bm-slot-vat" step="0.01" min="0" max="100" value="'+sv+'"></td>' +
+			'<td style="text-align:center;"><input type="checkbox" name="diet_slot_enabled['+dietIdE+']['+escH(slotKey)+']" value="1" class="bm-slot-toggle" checked></td>' +
+			'<td>'+escH(mealSlots[slotKey])+'</td>' +
+			'<td><input type="number" name="diet_slot_price['+dietIdE+']['+escH(slotKey)+']" class="widefat bm-slot-netto" step="0.01" min="0" value="'+sn+'"></td>' +
+			'<td><input type="number" name="diet_slot_vat['+dietIdE+']['+escH(slotKey)+']" class="widefat bm-slot-vat" step="0.01" min="0" max="100" value="'+sv+'"></td>' +
 			'<td class="bm-slot-brutto" style="font-weight:600;padding-right:6px;">'+fmt(parseFloat(sn)*(1+parseFloat(sv)/100))+'</td>' +
 		'</tr>';
 	}
@@ -439,11 +443,11 @@ document.getElementById('bm-add-diet').addEventListener('click', function() {
 	block.style.cssText = 'border:1px solid #e5e7eb;border-radius:4px;margin-bottom:12px;';
 	block.innerHTML =
 		'<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f9fafb;border-bottom:1px solid #e5e7eb;">' +
-			'<strong>'+dietName+'</strong>' +
+			'<strong>'+dietNameE+'</strong>' +
 			'<div style="display:flex;align-items:center;gap:10px;">' +
-				'<label style="font-size:12px;">Dni przed: <input type="number" name="diet_days_before['+dietId+']" value="30" min="0" style="width:60px;"></label>' +
+				'<label style="font-size:12px;">Dni przed: <input type="number" name="diet_days_before['+dietIdE+']" value="30" min="0" style="width:60px;"></label>' +
 				'<button type="button" class="button-link bm-remove-diet" style="color:#b91c1c;">✕ Usuń dietę</button>' +
-				'<input type="hidden" name="diet_id_entry[]" value="'+dietId+'">' +
+				'<input type="hidden" name="diet_id_entry[]" value="'+dietIdE+'">' +
 			'</div>' +
 		'</div>' +
 		'<table class="widefat bm-table" style="border:none;">' +

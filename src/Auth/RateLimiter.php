@@ -14,6 +14,7 @@ defined('ABSPATH') || exit;
  * Logic:
  *   • After BASEMGMT_MAX_ATTEMPTS (default 3) consecutive failures → temporary
  *     lockout for BASEMGMT_LOCKOUT_TTL minutes (default 15).
+ *   • Further failures double the lockout, capped at 24h (never permanent).
  *   • Permanent lock is an administrative state (set outside this class) and
  *     can only be lifted by an administrator from the Staff panel; lifting
  *     requires a mandatory security-code reset.
@@ -37,33 +38,97 @@ final class RateLimiter {
 	}
 
 	/**
-	 * Record a failed login attempt.
-	 * Applies temp lock after threshold; permanent lock if attempt follows
-	 * a prior temp-lock cycle.
+	 * Atomically reserve a login attempt BEFORE the code is verified.
+	 *
+	 * A single UPDATE increments the counter only when the account is neither
+	 * temp- nor admin-locked, so parallel guesses cannot all slip through.
+	 * When the reserved attempt reaches BASEMGMT_MAX_ATTEMPTS the temporary lock
+	 * is set in the same statement (exponential back-off, capped at 24h).
+	 * A successful login resets everything via clear(). There is no automatic
+	 * permanent lock – remote attackers cannot lock an account forever.
+	 *
+	 * @return bool true when the attempt was reserved, false when locked.
 	 */
-	public static function record_failure(int $staff_id, object $staff): void {
+	public static function reserve_attempt(int $staff_id): bool {
 		global $wpdb;
 
-		$lockout_minutes = (int) get_option('bm_lockout_minutes', 15);
-		$lockout_ttl     = $lockout_minutes * MINUTE_IN_SECONDS;
+		$table = Schema::table('staff');
+		$base  = max(1, (int) get_option('bm_lockout_minutes', 15)) * MINUTE_IN_SECONDS;
+		$max   = max(1, (int) BASEMGMT_MAX_ATTEMPTS);
 
-		$attempts = (int) $staff->failed_attempts + 1;
-		$data     = ['failed_attempts' => $attempts];
+		// MySQL applies SET assignments left to right, so locked_until sees the pre-increment counter.
+		$affected = $wpdb->query($wpdb->prepare(
+			"UPDATE `{$table}`
+			 SET locked_until = IF(failed_attempts + 1 >= %d,
+			         DATE_ADD(UTC_TIMESTAMP(), INTERVAL LEAST(%d, %d * POW(2, LEAST(10, failed_attempts + 1 - %d))) SECOND),
+			         locked_until),
+			     failed_attempts = LEAST(failed_attempts + 1, 250)
+			 WHERE id = %d AND permanent_lock = 0
+			   AND (locked_until IS NULL OR locked_until < UTC_TIMESTAMP())",
+			$max,
+			DAY_IN_SECONDS,
+			$base,
+			$max,
+			$staff_id
+		));
 
-		if ( $attempts >= BASEMGMT_MAX_ATTEMPTS ) {
-			$data['locked_until'] = gmdate('Y-m-d H:i:s', time() + $lockout_ttl);
+		return 1 === (int) $affected;
+	}
+
+	/**
+	 * Atomically increment a fixed-window counter and return the new value.
+	 * Uses the external object cache when present, otherwise an atomic
+	 * INSERT ... ON DUPLICATE KEY UPDATE on the options table.
+	 */
+	public static function hit(string $key, int $window): int {
+		$bucket = (int) floor(time() / $window);
+		$name   = 'bm_rl_' . md5($key) . '_' . $bucket;
+
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_add($name, 0, 'bm_rate_limit', $window);
+			$n = wp_cache_incr($name, 1, 'bm_rate_limit');
+			return false === $n ? 1 : (int) $n;
 		}
 
-		$formats = array_fill(0, count($data), '%s');
-		$formats[0] = '%d'; // failed_attempts is integer.
+		global $wpdb;
+		$expires = ($bucket + 1) * $window;
+		$wpdb->query($wpdb->prepare(
+			"INSERT INTO `{$wpdb->options}` (option_name, option_value, autoload)
+			 VALUES (%s, '1', 'no')
+			 ON DUPLICATE KEY UPDATE option_value = option_value + 1",
+			$name . '_' . $expires
+		));
+		$n = (int) $wpdb->get_var($wpdb->prepare(
+			"SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s",
+			$name . '_' . $expires
+		));
 
-		$wpdb->update(
-			Schema::table('staff'),
-			$data,
-			['id' => $staff_id],
-			$formats,
-			['%d']
-		);
+		if ( 1 === $n && 0 === random_int(0, 49) ) {
+			$wpdb->query($wpdb->prepare(
+				"DELETE FROM `{$wpdb->options}`
+				 WHERE option_name LIKE %s AND CAST(SUBSTRING_INDEX(option_name, '_', -1) AS UNSIGNED) < %d",
+				$wpdb->esc_like('bm_rl_') . '%',
+				time()
+			));
+		}
+
+		return max(1, $n);
+	}
+
+	/** Current value of a fixed-window counter without incrementing it. */
+	public static function count(string $key, int $window): int {
+		$bucket = (int) floor(time() / $window);
+		$name   = 'bm_rl_' . md5($key) . '_' . $bucket;
+
+		if ( wp_using_ext_object_cache() ) {
+			return (int) wp_cache_get($name, 'bm_rate_limit');
+		}
+
+		global $wpdb;
+		return (int) $wpdb->get_var($wpdb->prepare(
+			"SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s",
+			$name . '_' . (($bucket + 1) * $window)
+		));
 	}
 
 	/** Reset all counters after a successful login. */

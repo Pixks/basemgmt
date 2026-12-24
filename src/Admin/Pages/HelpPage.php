@@ -83,7 +83,7 @@ final class HelpPage {
 		$saved_id = HelpRepository::save([
 			'id'         => $id,
 			'title'      => sanitize_text_field($_POST['title'] ?? ''),
-			'content'    => wp_kses_post($_POST['content'] ?? ''),
+			'content'    => wp_kses_post(wp_unslash($_POST['content'] ?? '')),
 			'excerpt'    => sanitize_textarea_field($_POST['excerpt'] ?? ''),
 			'category'   => sanitize_text_field($_POST['category'] ?? ''),
 			'type'       => sanitize_key($_POST['type'] ?? 'article'),

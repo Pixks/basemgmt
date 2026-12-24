@@ -117,19 +117,26 @@ final class StaffRepository {
 		}
 
 		$result = $wpdb->update(Schema::table('staff'), $clean, ['id' => $id]);
+		if ( $result !== false && ( isset($clean['security_code_hash']) || ( array_key_exists('is_active', $clean) && ! (int) $clean['is_active'] ) ) ) {
+			\BaseMgmt\Auth\SessionManager::destroy_for_staff($id);
+		}
 		return $result !== false;
 	}
 
 	/** Set (reset) a security code for the given staff member. */
 	public static function set_security_code(int $staff_id, string $raw_code): bool {
 		global $wpdb;
-		return $wpdb->update(
+		$ok = $wpdb->update(
 			Schema::table('staff'),
 			['security_code_hash' => wp_hash_password($raw_code)],
 			['id' => $staff_id],
 			['%s'],
 			['%d']
 		) !== false;
+		if ( $ok ) {
+			\BaseMgmt\Auth\SessionManager::destroy_for_staff($staff_id);
+		}
+		return $ok;
 	}
 
 	public static function toggle_active(int $id): bool {
@@ -138,17 +145,22 @@ final class StaffRepository {
 		if ( ! $staff ) {
 			return false;
 		}
-		return $wpdb->update(
+		$ok = $wpdb->update(
 			Schema::table('staff'),
 			['is_active' => (int) $staff->is_active ? 0 : 1],
 			['id' => $id],
 			['%d'],
 			['%d']
 		) !== false;
+		if ( $ok ) {
+			\BaseMgmt\Auth\SessionManager::destroy_for_staff($id);
+		}
+		return $ok;
 	}
 
 	public static function delete(int $id): bool {
 		global $wpdb;
+		\BaseMgmt\Auth\SessionManager::destroy_for_staff($id);
 		return (bool) $wpdb->delete(Schema::table('staff'), ['id' => $id], ['%d']);
 	}
 

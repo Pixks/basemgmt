@@ -117,9 +117,47 @@ delete_option('bm_report_emails');
 delete_option('bm_report_interval');
 delete_option('bm_lockout_minutes');
 
+delete_option('basemgmt_update_channel');
+delete_option('basemgmt_signed_docs_migrated');
+delete_option('basemgmt_signed_docs_migrating');
+delete_option('basemgmt_license_last_ok');
+// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query( $wpdb->prepare(
+	"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+	$wpdb->esc_like('basemgmt_email_tpl_') . '%',
+	$wpdb->esc_like('_transient_bm_login_rl_') . '%',
+	$wpdb->esc_like('_transient_timeout_bm_login_rl_') . '%',
+	$wpdb->esc_like('_transient_bm_pub_rl_') . '%'
+) );
+$wpdb->query( $wpdb->prepare(
+	"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+	$wpdb->esc_like('_transient_timeout_bm_pub_rl_') . '%'
+) );
+
+// ── Uploads ───────────────────────────────────────────────────────────────────
+$bm_upload = wp_upload_dir();
+$bm_raw    = trailingslashit( $bm_upload['basedir'] ) . 'basemgmt';
+$bm_base   = realpath( $bm_upload['basedir'] );
+$bm_dir    = is_link( $bm_raw ) ? false : realpath( $bm_raw );
+if ( $bm_dir && $bm_base && str_starts_with( $bm_dir, $bm_base . DIRECTORY_SEPARATOR ) && basename( $bm_dir ) === 'basemgmt' && is_dir( $bm_dir ) ) {
+	$bm_it = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $bm_dir, FilesystemIterator::SKIP_DOTS ),
+		RecursiveIteratorIterator::CHILD_FIRST
+	);
+	foreach ( $bm_it as $bm_item ) {
+		if ( $bm_item->isLink() || $bm_item->isFile() ) {
+			wp_delete_file( $bm_item->getPathname() );
+		} else {
+			rmdir( $bm_item->getPathname() );
+		}
+	}
+	rmdir( $bm_dir );
+}
+
 // ── Transients ────────────────────────────────────────────────────────────────
 delete_transient('bm_weather_cache');
 delete_transient('basemgmt_license_status_cache');
+delete_transient('basemgmt_license_remote_fail');
 
 // ── Cron events ───────────────────────────────────────────────────────────────
 $cron_hooks = [

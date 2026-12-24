@@ -1544,6 +1544,10 @@ final class Schema {
 			if ( ! in_array('signed_file_url', $camp_doc_cols, true) ) {
 				$wpdb->query("ALTER TABLE {$p}bm_camp_documents ADD COLUMN signed_file_url VARCHAR(500) NOT NULL DEFAULT '' AFTER signed_by"); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			}
+			if ( ! in_array('signed_file_path', $camp_doc_cols, true) ) {
+				$wpdb->query("ALTER TABLE {$p}bm_camp_documents ADD COLUMN signed_file_path VARCHAR(64) NOT NULL DEFAULT '' AFTER signed_file_url"); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			}
+			\BaseMgmt\Modules\Camps\SignedDocumentStorage::migrate_legacy();
 		}
 
 		// ── ALTER: extended settlement columns on bm_camp_settlements ────────────

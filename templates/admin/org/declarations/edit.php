@@ -53,7 +53,7 @@ $d_file_name  = $declaration?->file_name ?? '';
 								<?php echo !empty($d_file_name) ? esc_html($d_file_name) : esc_html__('Brak wybranego pliku', 'basemgmt'); ?>
 							</span>
 							<?php if ( !empty($d_file_url) ) : ?>
-								<a href="<?php echo esc_url($d_file_url); ?>" target="_blank" style="margin-left:8px;" class="bm-link-small"><?php esc_html_e('Otwórz', 'basemgmt'); ?></a>
+								<a href="<?php echo esc_url($d_file_url); ?>" target="_blank" rel="noopener noreferrer" style="margin-left:8px;" class="bm-link-small"><?php esc_html_e('Otwórz', 'basemgmt'); ?></a>
 							<?php endif; ?>
 							<br>
 							<button type="button" class="button" id="bm_decl_select_file" style="margin-top:6px;">
@@ -137,7 +137,7 @@ $d_file_name  = $declaration?->file_name ?? '';
 					<tbody>
 					<?php foreach ( $attachments as $att ) : ?>
 						<tr>
-							<td><a href="<?php echo esc_url($att->file_url); ?>" target="_blank"><?php echo esc_html($att->file_name ?: basename($att->file_url)); ?></a></td>
+							<td><a href="<?php echo esc_url($att->file_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($att->file_name ?: basename($att->file_url)); ?></a></td>
 							<td>
 								<a href="<?php echo esc_url(wp_nonce_url(admin_url("admin-post.php?action=bm_delete_decl_attachment&att_id={$att->id}&decl_id={$decl_id}"), "bm_delete_decl_attachment_{$att->id}")); ?>"
 									class="button button-small bm-danger"

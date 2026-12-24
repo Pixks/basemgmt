@@ -301,7 +301,10 @@ final class FormsPage {
 
 		nocache_headers();
 		header( 'Content-Type: ' . $safe_mime );
-		header( 'Content-Disposition: attachment; filename="' . rawurlencode( $att->original_name ) . '"' );
+		$ascii_name = preg_replace( '/[^A-Za-z0-9._-]+/', '_', remove_accents( (string) $att->original_name ) );
+		$ascii_name = $ascii_name !== '' ? $ascii_name : 'attachment';
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Content-Disposition: attachment; filename="' . $ascii_name . '"; filename*=UTF-8\'\'' . rawurlencode( (string) $att->original_name ) );
 		header( 'Content-Length: ' . filesize( $att->file_path ) );
 		readfile( $att->file_path );
 		exit;
