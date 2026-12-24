@@ -176,8 +176,8 @@ final class ReservationRepository {
 		if ( $max_per_camp > 0 ) {
 			$active_count = (int) $wpdb->get_var($wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				"SELECT COUNT(*) FROM $t WHERE resource_id = %d AND camp_id = %d AND status IN ('" . implode("','", self::BLOCKING_STATUSES) . "')",
-				$resource_id, $camp_id
+				"SELECT COUNT(*) FROM $t WHERE resource_id = %d AND camp_id = %d AND status IN (" . implode(',', array_fill(0, count(self::BLOCKING_STATUSES), '%s')) . ")",
+				array_merge([$resource_id, $camp_id], self::BLOCKING_STATUSES)
 			));
 			if ( $active_count >= $max_per_camp ) {
 				return ['error' => 'camp_limit'];
@@ -191,8 +191,8 @@ final class ReservationRepository {
 			if ( $total_units > 0 ) {
 				$already_reserved = (int) $wpdb->get_var($wpdb->prepare(
 					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					"SELECT COALESCE(SUM(reserved_units),0) FROM $t WHERE resource_id = %d AND status IN ('" . implode("','", self::BLOCKING_STATUSES) . "')",
-					$resource_id
+					"SELECT COALESCE(SUM(reserved_units),0) FROM $t WHERE resource_id = %d AND status IN (" . implode(',', array_fill(0, count(self::BLOCKING_STATUSES), '%s')) . ")",
+					array_merge([$resource_id], self::BLOCKING_STATUSES)
 				));
 				if ( $reserved_units <= 0 ) {
 					return ['error' => 'units_required'];
@@ -208,17 +208,17 @@ final class ReservationRepository {
 		// 6. BEGIN TRANSACTION + SELECT FOR UPDATE (prevents race conditions).
 		$wpdb->query('START TRANSACTION');
 
-		$statuses_in = implode("','", self::BLOCKING_STATUSES);
+		$statuses_in = implode(',', array_fill(0, count(self::BLOCKING_STATUSES), '%s'));
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$conflict = (int) $wpdb->get_var($wpdb->prepare(
 			"SELECT COUNT(*) FROM $t
 			 WHERE resource_id = %d
 			   AND res_date = %s
-			   AND status IN ('$statuses_in')
+			   AND status IN ($statuses_in)
 			   AND start_time < %s
 			   AND end_time   > %s
 			 FOR UPDATE",
-			$resource_id, $res_date, $end_time, $start_time
+			...array_merge([$resource_id, $res_date], self::BLOCKING_STATUSES, [$end_time, $start_time])
 		));
 
 		if ( $conflict > 0 ) {
@@ -338,13 +338,13 @@ final class ReservationRepository {
 	public static function get_slots_for_date(int $resource_id, string $date): array {
 		global $wpdb;
 		$t        = Schema::table('resource_reservations');
-		$statuses = implode("','", self::BLOCKING_STATUSES);
+		$statuses = implode(',', array_fill(0, count(self::BLOCKING_STATUSES), '%s'));
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return $wpdb->get_results($wpdb->prepare(
 			"SELECT start_time, end_time, status FROM $t
-			 WHERE resource_id = %d AND res_date = %s AND status IN ('$statuses')
+			 WHERE resource_id = %d AND res_date = %s AND status IN ($statuses)
 			 ORDER BY start_time ASC",
-			$resource_id, $date
+			...array_merge([$resource_id, $date], self::BLOCKING_STATUSES)
 		));
 	}
 

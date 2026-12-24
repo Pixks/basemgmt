@@ -47,23 +47,30 @@ final class RateLimiter {
 		$lockout_minutes = (int) get_option('bm_lockout_minutes', 15);
 		$lockout_ttl     = $lockout_minutes * MINUTE_IN_SECONDS;
 
-		$attempts = (int) $staff->failed_attempts + 1;
-		$data     = ['failed_attempts' => $attempts];
+		$table = Schema::table('staff');
+
+		// Atomic increment – no read-modify-write race between parallel guesses.
+		$wpdb->query($wpdb->prepare("UPDATE `{$table}` SET failed_attempts = failed_attempts + 1 WHERE id = %d", $staff_id));
+		$attempts = (int) $wpdb->get_var($wpdb->prepare("SELECT failed_attempts FROM `{$table}` WHERE id = %d", $staff_id));
 
 		if ( $attempts >= BASEMGMT_MAX_ATTEMPTS ) {
-			$data['locked_until'] = gmdate('Y-m-d H:i:s', time() + $lockout_ttl);
+			// Exponential back-off: each further failure past the threshold doubles the lockout (capped at 24h).
+			$exp  = min(10, $attempts - BASEMGMT_MAX_ATTEMPTS);
+			$ttl  = min(DAY_IN_SECONDS, $lockout_ttl * (2 ** $exp));
+			$data = ['locked_until' => gmdate('Y-m-d H:i:s', time() + $ttl)];
+			$fmt  = ['%s'];
+
+			if ( $attempts >= BASEMGMT_MAX_ATTEMPTS * 4 ) {
+				$data['permanent_lock'] = 1;
+				$fmt[] = '%d';
+			}
+
+			$wpdb->update($table, $data, ['id' => $staff_id], $fmt, ['%d']);
+
+			if ( isset($data['permanent_lock']) ) {
+				SessionManager::destroy_for_staff($staff_id);
+			}
 		}
-
-		$formats = array_fill(0, count($data), '%s');
-		$formats[0] = '%d'; // failed_attempts is integer.
-
-		$wpdb->update(
-			Schema::table('staff'),
-			$data,
-			['id' => $staff_id],
-			$formats,
-			['%d']
-		);
 	}
 
 	/** Reset all counters after a successful login. */

@@ -272,19 +272,21 @@ final class CampSettlementRepository {
 		}
 
 		$day_ids          = array_map(static fn($d) => (int) $d->id, $days);
-		$ids_placeholder  = implode(',', $day_ids);
+		$ids_placeholder  = implode(',', array_fill(0, count($day_ids), '%d'));
 
-		$diet_rows = $wpdb->get_results(
+		$diet_rows = $wpdb->get_results($wpdb->prepare(
 			"SELECT ddl.*, md.name as diet_name FROM " . Schema::table('camp_declaration_diet_lines') . " ddl
 			 LEFT JOIN " . Schema::table('meal_diets') . " md ON md.id = ddl.diet_id
-			 WHERE ddl.day_id IN ({$ids_placeholder})" // phpcs:ignore
-		) ?: [];
+			 WHERE ddl.day_id IN ({$ids_placeholder})", // phpcs:ignore
+			$day_ids
+		)) ?: [];
 
-		$accom_rows = $wpdb->get_results(
+		$accom_rows = $wpdb->get_results($wpdb->prepare(
 			"SELECT dal.*, at.name as accom_name FROM " . Schema::table('camp_declaration_accommodation_lines') . " dal
 			 LEFT JOIN " . Schema::table('accommodation_types') . " at ON at.id = dal.accommodation_type_id
-			 WHERE dal.day_id IN ({$ids_placeholder})" // phpcs:ignore
-		) ?: [];
+			 WHERE dal.day_id IN ({$ids_placeholder})", // phpcs:ignore
+			$day_ids
+		)) ?: [];
 
 		// Index by day_id.
 		$diets_by_day  = [];

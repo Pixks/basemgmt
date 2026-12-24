@@ -81,7 +81,7 @@ final class CommunicationPage {
 
 		$camp_id  = (int) ($_POST['camp_id']  ?? 0);
 		$subject  = sanitize_text_field($_POST['subject']  ?? '');
-		$content  = wp_kses_post($_POST['content'] ?? '');
+		$content  = wp_kses_post(wp_unslash($_POST['content'] ?? ''));
 		$priority = sanitize_key($_POST['priority'] ?? ConversationRepository::PRIORITY_NORMAL);
 		$is_urgent = (int) ($_POST['is_urgent'] ?? 0);
 
@@ -123,7 +123,7 @@ final class CommunicationPage {
 		check_admin_referer('bm_admin_reply');
 
 		$thread_id = (int) ($_POST['thread_id'] ?? 0);
-		$content   = wp_kses_post($_POST['content'] ?? '');
+		$content   = wp_kses_post(wp_unslash($_POST['content'] ?? ''));
 
 		if ( ! $thread_id || ! $content ) {
 			AdminMenu::set_notice(__('Treść wiadomości jest wymagana.', 'basemgmt'), 'error');

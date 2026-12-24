@@ -57,6 +57,9 @@ final class SettingsPage {
 
 	public function handle_save(): void {
 		Capabilities::require_admin();
+		if ( ! current_user_can('manage_options') ) {
+			wp_die(esc_html__('Brak uprawnień.', 'basemgmt'), esc_html__('Błąd', 'basemgmt'), ['response' => 403]);
+		}
 		check_admin_referer('bm_save_settings');
 
 		EmailService::save_settings(wp_parse_args($_POST, EmailService::get_settings()));
@@ -92,6 +95,9 @@ final class SettingsPage {
 
 	public function handle_send_test(): void {
 		Capabilities::require_admin();
+		if ( ! current_user_can('manage_options') ) {
+			wp_die(esc_html__('Brak uprawnień.', 'basemgmt'), esc_html__('Błąd', 'basemgmt'), ['response' => 403]);
+		}
 		check_admin_referer('bm_send_test_email');
 
 		$to = sanitize_email($_POST['test_email'] ?? get_option('admin_email'));
@@ -223,9 +229,15 @@ final class SettingsPage {
 		// SEC-009: Kolumny wrażliwe zawsze wykluczone z eksportu.
 		$sensitive_columns = [
 			'staff' => [ 'security_code_hash', 'failed_attempts', 'locked_until', 'permanent_lock', 'last_login' ],
+			'camp_documents' => [ 'sent_token' ],
+			'camp_decl_docs' => [ 'sent_token', 'submitted_token' ],
 		];
 
 		foreach ( $tables as $key => $table ) {
+			// Live session tokens must never be exported.
+			if ( $key === 'sessions' ) {
+				continue;
+			}
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$rows = $wpdb->get_results( "SELECT * FROM `$table`", ARRAY_A );
 			$rows = $rows ?: [];
@@ -301,13 +313,15 @@ final class SettingsPage {
 		// flag blokad i liczników przez spreparowany plik backup.
 		$import_excluded = [
 			'staff' => [ 'security_code_hash', 'failed_attempts', 'locked_until', 'permanent_lock', 'last_login' ],
+			'camp_documents' => [ 'sent_token' ],
+			'camp_decl_docs' => [ 'sent_token', 'submitted_token' ],
 		];
 
 		// SEC-03: Limit wierszy na tabelę zapobiega wyczerpaniu zasobów przez duże backupy.
 		$max_rows_per_table = 10000;
 
 		foreach ( $data['tables'] as $key => $rows ) {
-			if ( empty( $tables[ $key ] ) || ! is_array( $rows ) ) {
+			if ( empty( $tables[ $key ] ) || $key === 'sessions' || ! is_array( $rows ) ) {
 				continue;
 			}
 			$table = $tables[ $key ];
@@ -337,6 +351,11 @@ final class SettingsPage {
 				$filtered = array_intersect_key( $row, array_flip( $allowed_columns ) );
 				if ( empty( $filtered ) ) {
 					continue;
+				}
+				foreach ( $filtered as $col => $val ) {
+					if ( is_string( $val ) && preg_match( '/(^|_)(content|html|html_content|html_body|body|message)$/', (string) $col ) ) {
+						$filtered[ $col ] = wp_kses_post( $val );
+					}
 				}
 				$wpdb->insert( $table, $filtered ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$count++;

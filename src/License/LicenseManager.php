@@ -59,8 +59,8 @@ final class LicenseManager {
 	 * Returns true when the license is considered valid.
 	 *
 	 * The result is based on the cached API response.
-	 * A transport/network error is treated as "valid" (grace-period logic) to
-	 * avoid locking out customers during API downtime.
+	 * A transport/network error keeps the license valid only if the last
+	 * successful validation happened within 7 days (fail closed afterwards).
 	 * Only a confirmed blocking error code marks the license as invalid.
 	 */
 	public function is_valid(): bool {
@@ -85,8 +85,10 @@ final class LicenseManager {
 			return false;
 		}
 
-		// Unknown failure: be lenient (cached grace period).
-		return true;
+		// Unknown failure (e.g. transport error): stay valid only within a
+		// bounded grace period after the last successful validation.
+		$last_ok = $this->client->get_last_success_at();
+		return $last_ok > 0 && ( time() - $last_ok ) <= 7 * DAY_IN_SECONDS;
 	}
 
 	/**

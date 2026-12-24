@@ -32,12 +32,39 @@ abstract class BaseController {
 			return new \WP_Error('bm_unauthorized', __('Wymagane zalogowanie.', 'basemgmt'), ['status' => 401]);
 		}
 
+		if ( ! $this->is_same_site_request($request) ) {
+			return new \WP_Error('bm_bad_origin', __('Nieprawidłowe źródło żądania.', 'basemgmt'), ['status' => 403]);
+		}
+
 		// Store on request for use by handler – avoids re-querying DB.
 		$request->set_param('_session',  $session);
 		$request->set_param('_camp_id',  (int) $session->camp_id);
 		$request->set_param('_staff_id', (int) $session->staff_id);
 
 		return true;
+	}
+
+	/**
+	 * Same-site check for state-changing requests. A missing Origin/Referer is
+	 * accepted only together with a valid X-WP-Nonce.
+	 */
+	private function is_same_site_request(WP_REST_Request $request): bool {
+		if ( in_array($request->get_method(), ['GET', 'HEAD', 'OPTIONS'], true) ) {
+			return true;
+		}
+
+		$source = (string) $request->get_header('origin');
+		if ( '' === $source ) {
+			$source = (string) $request->get_header('referer');
+		}
+
+		if ( '' === $source ) {
+			return (bool) wp_verify_nonce((string) $request->get_header('X-WP-Nonce'), 'wp_rest');
+		}
+
+		$host = wp_parse_url($source, PHP_URL_HOST);
+		$home = wp_parse_url(home_url(), PHP_URL_HOST);
+		return is_string($host) && is_string($home) && strtolower($host) === strtolower($home);
 	}
 
 	/**

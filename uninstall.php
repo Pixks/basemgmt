@@ -117,6 +117,38 @@ delete_option('bm_report_emails');
 delete_option('bm_report_interval');
 delete_option('bm_lockout_minutes');
 
+delete_option('basemgmt_update_channel');
+// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query( $wpdb->prepare(
+	"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+	$wpdb->esc_like('basemgmt_email_tpl_') . '%',
+	$wpdb->esc_like('_transient_bm_login_rl_') . '%',
+	$wpdb->esc_like('_transient_timeout_bm_login_rl_') . '%',
+	$wpdb->esc_like('_transient_bm_pub_rl_') . '%'
+) );
+$wpdb->query( $wpdb->prepare(
+	"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+	$wpdb->esc_like('_transient_timeout_bm_pub_rl_') . '%'
+) );
+
+// ── Uploads ───────────────────────────────────────────────────────────────────
+$bm_upload = wp_upload_dir();
+$bm_dir    = realpath( trailingslashit( $bm_upload['basedir'] ) . 'basemgmt' );
+if ( $bm_dir && basename( $bm_dir ) === 'basemgmt' && is_dir( $bm_dir ) ) {
+	$bm_it = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $bm_dir, FilesystemIterator::SKIP_DOTS ),
+		RecursiveIteratorIterator::CHILD_FIRST
+	);
+	foreach ( $bm_it as $bm_item ) {
+		if ( $bm_item->isLink() || $bm_item->isFile() ) {
+			wp_delete_file( $bm_item->getPathname() );
+		} else {
+			rmdir( $bm_item->getPathname() );
+		}
+	}
+	rmdir( $bm_dir );
+}
+
 // ── Transients ────────────────────────────────────────────────────────────────
 delete_transient('bm_weather_cache');
 delete_transient('basemgmt_license_status_cache');

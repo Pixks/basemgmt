@@ -73,7 +73,7 @@ final class OrgDeclarationsPage {
 		$auto_add     = (int) ! empty($_POST['auto_add']);
 		$sort_order   = (int) ($_POST['sort_order'] ?? 0);
 		$file_id      = (int) ($_POST['file_id'] ?? 0);
-		$file_url     = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url     = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name    = sanitize_file_name(wp_unslash($_POST['file_name'] ?? ''));
 
 		if ( empty($title) ) {
@@ -126,7 +126,7 @@ final class OrgDeclarationsPage {
 
 		$decl_id   = (int) ($_POST['decl_id'] ?? 0);
 		$file_id   = (int) ($_POST['file_id'] ?? 0);
-		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name = sanitize_file_name(wp_unslash($_POST['file_name'] ?? ''));
 
 		if ( $decl_id <= 0 || empty($file_url) ) {

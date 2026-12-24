@@ -11,6 +11,10 @@ final class DeveloperOverride {
 	public const CONFIG_CONSTANT = 'BASEMGMT_DEV_LICENSE_OVERRIDE';
 	private const ACCESS_KEY_HASH = 'f62b20adb55ecff91deb8ed5654b38d85628c71c6923a1864a501efa33fb27fb';
 
+	/**
+	 * The constant must be a long, random secret: only its SHA-256 is stored and
+	 * compared in constant time with hash_equals().
+	 */
 	public static function is_active(): bool {
 		if ( ! defined(self::CONFIG_CONSTANT) ) {
 			return false;

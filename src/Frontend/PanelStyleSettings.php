@@ -136,7 +136,7 @@ final class PanelStyleSettings {
 			'shadow'           => self::get_shadow_option('bm_ui_shadow', $base['shadow']),
 			'font_family'      => self::get_font_option('bm_ui_font_family', $base['font_family']),
 			'header_gradient'  => ((string) get_option('bm_ui_header_gradient', $base['header_gradient'])) === '1' ? '1' : '0',
-			'custom_font_url'  => esc_url_raw((string) get_option('bm_ui_custom_font_url', '')),
+			'custom_font_url'  => self::sanitize_font_url((string) get_option('bm_ui_custom_font_url', '')),
 			'custom_font_name' => sanitize_text_field((string) get_option('bm_ui_custom_font_name', '')),
 		];
 	}
@@ -168,7 +168,7 @@ final class PanelStyleSettings {
 			: (int) $current['btn_radius'];
 
 		$shadow = array_key_exists('bm_ui_shadow', $input)
-			? (array_key_exists($input['bm_ui_shadow'], self::SHADOWS) ? (string) $input['bm_ui_shadow'] : $current['shadow'])
+			? (array_key_exists((string) $input['bm_ui_shadow'], self::SHADOWS) ? (string) $input['bm_ui_shadow'] : $current['shadow'])
 			: $current['shadow'];
 
 		$font = array_key_exists('bm_ui_font_family', $input)
@@ -177,7 +177,7 @@ final class PanelStyleSettings {
 
 		$gradient = ! empty($input['bm_ui_header_gradient']) ? '1' : '0';
 
-		$custom_font_url  = esc_url_raw((string) ($input['bm_ui_custom_font_url'] ?? $current['custom_font_url']));
+		$custom_font_url  = self::sanitize_font_url((string) ($input['bm_ui_custom_font_url'] ?? $current['custom_font_url']));
 		$custom_font_name = sanitize_text_field((string) ($input['bm_ui_custom_font_name'] ?? $current['custom_font_name']));
 
 		update_option('bm_ui_style_preset',        $preset);
@@ -279,7 +279,19 @@ final class PanelStyleSettings {
 
 	/** Returns the stored custom font URL, or empty string if none set. */
 	public static function get_custom_font_url(): string {
-		return esc_url_raw((string) get_option('bm_ui_custom_font_url', ''));
+		return self::sanitize_font_url((string) get_option('bm_ui_custom_font_url', ''));
+	}
+
+	/** Allows only http(s) font URLs on known font hosts or the current site host. */
+	private static function sanitize_font_url(string $url): string {
+		$url = esc_url_raw($url, ['http', 'https']);
+		if ( $url === '' ) {
+			return '';
+		}
+		$host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
+		$site = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+		$allowed = ['fonts.googleapis.com', 'fonts.bunny.net', 'fonts.gstatic.com'];
+		return ($host !== '' && ($host === $site || in_array($host, $allowed, true))) ? $url : '';
 	}
 
 	private static function get_shadow_option(string $key, string $fallback): string {

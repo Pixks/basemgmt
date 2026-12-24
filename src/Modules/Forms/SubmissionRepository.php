@@ -236,7 +236,8 @@ final class SubmissionRepository {
 			return new \WP_Error('upload_error', __('Błąd przesyłania pliku.', 'basemgmt'));
 		}
 
-		if ( $file['size'] > self::MAX_FILE_SIZE ) {
+		$real_size = is_uploaded_file($file['tmp_name']) ? (int) filesize($file['tmp_name']) : 0;
+		if ( $real_size <= 0 || $real_size > self::MAX_FILE_SIZE ) {
 			return new \WP_Error('file_too_large', __('Plik jest za duży (max 10 MB).', 'basemgmt'));
 		}
 
@@ -252,13 +253,13 @@ final class SubmissionRepository {
 
 		// Build target directory: wp-content/uploads/basemgmt/{submission_id}/
 		$upload    = wp_upload_dir();
-		$dir       = trailingslashit($upload['basedir']) . 'basemgmt/' . $submission_id . '/';
+		$dir       = trailingslashit($upload['basedir']) . 'basemgmt/' . bin2hex(random_bytes(16)) . '/';
 		if ( ! wp_mkdir_p($dir) ) {
 			return new \WP_Error('mkdir_fail', __('Nie można utworzyć katalogu przesyłania.', 'basemgmt'));
 		}
 
-		// Unique filename to prevent overwrites.
-		$unique_name = wp_unique_filename($dir, $orig_name);
+		// Random stored name (no extension); original name is kept in the DB.
+		$unique_name = bin2hex(random_bytes(16));
 		$target_path = $dir . $unique_name;
 
 		if ( ! move_uploaded_file($file['tmp_name'], $target_path) ) {
@@ -268,7 +269,10 @@ final class SubmissionRepository {
 		// Protect directory from direct access.
 		$htaccess = $dir . '.htaccess';
 		if ( ! file_exists($htaccess) ) {
-			file_put_contents($htaccess, "deny from all\n");
+			file_put_contents($htaccess, "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\ndeny from all\n</IfModule>\n");
+		}
+		if ( ! file_exists($dir . 'index.php') ) {
+			file_put_contents($dir . 'index.php', "<?php\n// Silence is golden.\n");
 		}
 
 		global $wpdb;
@@ -278,7 +282,7 @@ final class SubmissionRepository {
 			'original_name' => $orig_name,
 			'stored_name'   => $unique_name,
 			'mime_type'     => $real_mime,
-			'file_size'     => (int) $file['size'],
+			'file_size'     => $real_size,
 			'file_path'     => $target_path,
 		]);
 

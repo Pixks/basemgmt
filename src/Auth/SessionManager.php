@@ -76,7 +76,12 @@ final class SessionManager {
 
 		$session = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM `" . Schema::table('sessions') . "` WHERE token = %s AND expires_at > %s LIMIT 1",
+				"SELECT s.* FROM `" . Schema::table('sessions') . "` s
+				 INNER JOIN `" . Schema::table('staff') . "` st ON st.id = s.staff_id
+				 INNER JOIN `" . Schema::table('camps') . "` c ON c.id = s.camp_id
+				 WHERE s.token = %s AND s.expires_at > %s
+				   AND st.is_active = 1 AND st.permanent_lock = 0 AND c.status = 'active'
+				 LIMIT 1",
 				$token_hash,
 				gmdate('Y-m-d H:i:s')
 			)
@@ -99,6 +104,12 @@ final class SessionManager {
 		}
 
 		self::clear_cookie();
+	}
+
+	/** Invalidates every session of a staff member (deactivation, deletion, code reset, lock). */
+	public static function destroy_for_staff(int $staff_id): void {
+		global $wpdb;
+		$wpdb->delete(Schema::table('sessions'), ['staff_id' => $staff_id], ['%d']);
 	}
 
 	// ── Cleanup ───────────────────────────────────────────────────────────────

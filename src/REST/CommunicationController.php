@@ -80,10 +80,15 @@ final class CommunicationController extends BaseController {
 			return $this->error('missing_fields', __('Temat i treść są wymagane.', 'basemgmt'));
 		}
 
+		$priority = sanitize_key($request->get_param('priority') ?? ConversationRepository::PRIORITY_NORMAL);
+		if ( ! array_key_exists($priority, ConversationRepository::PRIORITIES) ) {
+			$priority = ConversationRepository::PRIORITY_NORMAL;
+		}
+
 		$thread_id = ConversationRepository::create_thread([
 			'camp_id'             => $camp_id,
 			'subject'             => $subject,
-			'priority'            => sanitize_key($request->get_param('priority') ?? 'normal'),
+			'priority'            => $priority,
 			'created_by_staff_id' => $staff_id,
 		]);
 

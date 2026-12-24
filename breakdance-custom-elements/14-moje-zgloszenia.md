@@ -83,7 +83,7 @@ Element do przeglądu własnych zgłoszeń wraz z filtrem statusu, ekranem szcze
           <div style="margin-top:12px;">
             <div class="bm-label" style="margin-bottom:6px;">Załączniki</div>
             <template x-for="att in current.attachments" :key="att.id">
-              <a :href="att.download_url" target="_blank" class="bm-btn bm-btn--ghost bm-btn--sm" style="margin:4px 4px 0 0;">📎 <span x-text="att.original_name"></span></a>
+              <a :href="att.download_url" target="_blank" rel="noopener noreferrer" class="bm-btn bm-btn--ghost bm-btn--sm" style="margin:4px 4px 0 0;">📎 <span x-text="att.original_name"></span></a>
             </template>
           </div>
         </template>

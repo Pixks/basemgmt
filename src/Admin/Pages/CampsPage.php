@@ -768,7 +768,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$title         = sanitize_text_field(wp_unslash($_POST['title'] ?? ''));
 		$document_type = sanitize_key($_POST['document_type'] ?? 'contract');
 		$file_id       = (int) ($_POST['file_id'] ?? 0);
-		$file_url      = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url      = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name     = sanitize_text_field(wp_unslash($_POST['file_name'] ?? ''));
 
 		if ( $camp_id <= 0 || empty($title) ) {
@@ -848,6 +848,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			'{{end_date}}'         => $camp->end_date,
 			'{{participants}}'     => (string) ($pre->declared_participants ?? 0),
 		];
+		$vars = array_map(static fn($v) => esc_html((string) $v), $vars);
 		$html_content = str_replace(array_keys($vars), array_values($vars), $tpl->html_content);
 		$wpdb->insert(Schema::table('camp_documents'), [
 			'camp_id'       => $camp_id,
@@ -878,7 +879,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$wpdb->update(Schema::table('camp_documents'), [
 			'status'     => 'sent',
 			'sent_at'    => current_time('mysql'),
-			'sent_token' => $token,
+			'sent_token' => hash('sha256', $token),
 			'locked'     => 1,
 		], ['id' => $doc_id]);
 		$sign_url = add_query_arg(['bm_doc_token' => $token], home_url('/'));
@@ -1601,7 +1602,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$camp_id   = (int) ($_POST['camp_id'] ?? 0);
 		$title     = sanitize_text_field(wp_unslash($_POST['title'] ?? ''));
 		$file_id   = (int) ($_POST['file_id'] ?? 0);
-		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 
 		if ( $camp_id <= 0 || empty($title) ) {
 			AdminMenu::set_notice(__('Tytuł deklaracji jest wymagany.', 'basemgmt'), 'error');
@@ -1762,7 +1763,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$camp_id   = (int) ($_POST['camp_id'] ?? 0);
 		$doc_id    = (int) ($_POST['doc_id'] ?? 0);
 		$file_id   = (int) ($_POST['file_id'] ?? 0);
-		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name = sanitize_text_field(wp_unslash($_POST['file_name'] ?? ''));
 		if ( $camp_id <= 0 || $doc_id <= 0 || empty($file_url) ) {
 			AdminMenu::set_notice(__('Nieprawidłowe dane załącznika.', 'basemgmt'), 'error');
@@ -1799,7 +1800,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		$camp_id   = (int) ($_POST['camp_id'] ?? 0);
 		$doc_id    = (int) ($_POST['decl_id'] ?? 0);
 		$file_id   = (int) ($_POST['file_id'] ?? 0);
-		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''));
+		$file_url  = esc_url_raw(wp_unslash($_POST['file_url'] ?? ''), ['http', 'https']);
 		$file_name = sanitize_text_field(wp_unslash($_POST['file_name'] ?? ''));
 		if ( $camp_id <= 0 || $doc_id <= 0 || empty($file_url) ) {
 			AdminMenu::set_notice(__('Nieprawidłowe dane załącznika.', 'basemgmt'), 'error');
@@ -1874,7 +1875,20 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 		}
 
 		$allowed_types = $method === 'qualified' ? ['application/pdf'] : ['application/pdf', 'image/jpeg', 'image/png'];
-		$file_type     = $_FILES['signed_file']['type'] ?? '';
+		$tmp_check     = (string) ($_FILES['signed_file']['tmp_name'] ?? '');
+		$file_type     = '';
+		if ( $tmp_check !== '' && is_uploaded_file($tmp_check) ) {
+			$file_type = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmp_check);
+			$ext_check = wp_check_filetype_and_ext($tmp_check, (string) ($_FILES['signed_file']['name'] ?? ''), [
+				'pdf'  => 'application/pdf',
+				'jpg'  => 'image/jpeg',
+				'jpeg' => 'image/jpeg',
+				'png'  => 'image/png',
+			]);
+			if ( empty($ext_check['type']) || $ext_check['type'] !== $file_type ) {
+				$file_type = '';
+			}
+		}
 		if ( ! in_array($file_type, $allowed_types, true) ) {
 			AdminMenu::set_notice(
 				$method === 'qualified'
@@ -1886,6 +1900,7 @@ body{font-family:Georgia,'Times New Roman',serif;background:#f5f5f5;margin:0;pad
 			return;
 		}
 
+		// Heuristic only: checks for PDF signature markers, it does not cryptographically verify the signature.
 		if ( $method === 'qualified' ) {
 			$tmp_path = $_FILES['signed_file']['tmp_name'] ?? '';
 			$content  = file_get_contents($tmp_path, false, null, 0, 65536);

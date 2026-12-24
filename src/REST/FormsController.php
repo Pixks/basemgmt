@@ -194,6 +194,9 @@ final class FormsController extends BaseController {
 		$staff_id = (int) $request->get_param('_staff_id');
 		$form_id  = (int) $request->get_param('form_id');
 		$priority = sanitize_key($request->get_param('priority') ?? SubmissionRepository::PRIORITY_NORMAL);
+		if ( ! array_key_exists($priority, SubmissionRepository::PRIORITIES) ) {
+			$priority = SubmissionRepository::PRIORITY_NORMAL;
+		}
 
 		// Verify form is accessible by camp.
 		$form = FormRepository::get_for_camp_checked($form_id, $camp_id);
@@ -292,9 +295,12 @@ final class FormsController extends BaseController {
 		// Stream file and exit; headers are set directly.
 		nocache_headers();
 		header('Content-Type: ' . $safe_mime);
-		header('Content-Disposition: attachment; filename="' . rawurlencode($att->original_name) . '"');
-		header('Content-Length: ' . (int) $att->file_size);
-		readfile($att->file_path);
+		header('X-Content-Type-Options: nosniff');
+		$name     = sanitize_file_name((string) $att->original_name);
+		$fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $name) ?: 'download';
+		header('Content-Disposition: attachment; filename="' . $fallback . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+		header('Content-Length: ' . (int) filesize($real));
+		readfile($real);
 		exit;
 	}
 

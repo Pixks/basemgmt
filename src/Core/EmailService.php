@@ -118,6 +118,11 @@ final class EmailService {
 	public static function render(string $template_slug, array $data = []): string {
 		$settings = self::get_settings();
 
+		$template_slug = sanitize_key($template_slug);
+		if ( '' === $template_slug || 'base' === $template_slug ) {
+			return '';
+		}
+
 		// 1. Try DB-stored custom template first.
 		$custom_body = EmailTemplateRepository::render_body($template_slug, $data);
 
@@ -126,7 +131,9 @@ final class EmailService {
 		} else {
 			// 2. Fall back to PHP file template.
 			$template_file = BASEMGMT_DIR . 'templates/email/' . $template_slug . '.php';
-			if ( ! is_readable($template_file) ) {
+			$real = realpath($template_file);
+			$dir  = realpath(BASEMGMT_DIR . 'templates/email');
+			if ( ! $real || ! $dir || ! str_starts_with($real, $dir . DIRECTORY_SEPARATOR) || ! is_readable($real) ) {
 				return '';
 			}
 			$content = self::capture($template_file, $data + ['settings' => $settings]);

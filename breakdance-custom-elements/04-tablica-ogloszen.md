@@ -38,7 +38,7 @@ Pełna lista aktywnych ogłoszeń dla kadry: pilne komunikaty na górze, standar
           <div x-html="ann.content"></div>
           <div class="bm-meta" style="display:flex;gap:10px;flex-wrap:wrap;">
             <span>Ważne do: <strong x-text="ann.valid_until || '—'"></strong></span>
-            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank">📎 Załącznik</a>
+            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank" rel="noopener noreferrer">📎 Załącznik</a>
           </div>
         </div>
       </template>
@@ -52,7 +52,7 @@ Pełna lista aktywnych ogłoszeń dla kadry: pilne komunikaty na górze, standar
           <div x-html="ann.content" style="margin-top:7px;color:#4B5A67;"></div>
           <div class="bm-meta" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:7px;">
             <span>Do: <span x-text="ann.valid_until || '—'"></span></span>
-            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank">📎 Załącznik</a>
+            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank" rel="noopener noreferrer">📎 Załącznik</a>
           </div>
         </div>
       </template>

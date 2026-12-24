@@ -191,6 +191,11 @@ final class FolderController extends BaseController {
 			return $this->error('missing_name', __('Nazwa szkody jest wymagana.', 'basemgmt'), 422);
 		}
 
+		if ( ! is_finite($cost) || $cost < 0 || $cost > 1000000 ) {
+			return $this->error('invalid_cost', __('Nieprawidłowy koszt.', 'basemgmt'), 422);
+		}
+		$cost = round($cost, 2);
+
 		global $wpdb;
 		$table  = Schema::table('camp_damages');
 		$result = $wpdb->insert($table, [
@@ -269,7 +274,39 @@ final class FolderController extends BaseController {
 			return $this->error('invalid_date', __('Nieprawidłowa data.', 'basemgmt'), 422);
 		}
 
+		$dt = \DateTime::createFromFormat('!Y-m-d', $date);
+		if ( ! $dt || $dt->format('Y-m-d') !== $date ) {
+			return $this->error('invalid_date', __('Nieprawidłowa data.', 'basemgmt'), 422);
+		}
+
+		foreach ( [$arrival_time, $departure_time] as $t ) {
+			if ( '' !== $t && ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ) {
+				return $this->error('invalid_time', __('Nieprawidłowy format godziny (GG:MM).', 'basemgmt'), 422);
+			}
+		}
+
+		if ( $declared_persons < 0 || $declared_persons > 100000 ) {
+			return $this->error('invalid_persons', __('Nieprawidłowa liczba osób.', 'basemgmt'), 422);
+		}
+
 		global $wpdb;
+
+		$camp = $wpdb->get_row($wpdb->prepare(
+			"SELECT start_date, end_date FROM `" . Schema::table('camps') . "` WHERE id = %d",
+			$camp_id
+		));
+		if ( ! $camp || $date < $camp->start_date || $date > $camp->end_date ) {
+			return $this->error('date_out_of_range', __('Data poza zakresem obozu.', 'basemgmt'), 422);
+		}
+
+		$decl = $wpdb->get_row($wpdb->prepare(
+			"SELECT submitted_at, signed_at FROM `" . Schema::table('camp_declarations') . "` WHERE camp_id = %d",
+			$camp_id
+		));
+		if ( $decl && ( ! empty($decl->submitted_at) || ! empty($decl->signed_at) ) ) {
+			return $this->error('declaration_locked', __('Deklaracja została złożona i nie może być edytowana.', 'basemgmt'), 409);
+		}
+
 		$table      = Schema::table('camp_declaration_days');
 		$existing   = (int) $wpdb->get_var(
 			$wpdb->prepare(
@@ -410,7 +447,7 @@ final class FolderController extends BaseController {
 		$camp_id        = (int) $request->get_param('_camp_id');
 		$name           = sanitize_text_field($request->get_param('name') ?? '');
 		$equipment_type = sanitize_text_field($request->get_param('equipment_type') ?? '');
-		$issued_qty     = max(1, (int) ($request->get_param('issued_qty') ?? 1));
+		$issued_qty     = min(10000, max(1, (int) ($request->get_param('issued_qty') ?? 1)));
 		$notes          = sanitize_textarea_field($request->get_param('notes') ?? '');
 
 		if ( empty($name) ) {
@@ -446,7 +483,7 @@ final class FolderController extends BaseController {
 		global $wpdb;
 		$camp_id      = (int) $request->get_param('_camp_id');
 		$item_id      = (int) $request->get_param('id');
-		$return_qty   = max(1, (int) ($request->get_param('return_qty') ?? 1));
+		$return_qty   = min(10000, max(1, (int) ($request->get_param('return_qty') ?? 1)));
 		$table        = Schema::table('camp_equipment');
 
 		$row = $wpdb->get_row(

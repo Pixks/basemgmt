@@ -50,7 +50,7 @@ foreach ($all_camps as $c) { $camp_map[(int)$c->id] = $c->name; }
 					</div>
 					<div style="white-space:pre-wrap;"><?php echo wp_kses_post($msg->content); ?></div>
 					<?php if ($msg->attachment_url): ?>
-					<div style="margin-top:6px;"><a href="<?php echo esc_url($msg->attachment_url); ?>" target="_blank">📎 <?php esc_html_e('Załącznik', 'basemgmt'); ?></a></div>
+					<div style="margin-top:6px;"><a href="<?php echo esc_url($msg->attachment_url); ?>" target="_blank" rel="noopener noreferrer">📎 <?php esc_html_e('Załącznik', 'basemgmt'); ?></a></div>
 					<?php endif; ?>
 				</div>
 				<?php endforeach; ?>

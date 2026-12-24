@@ -79,7 +79,7 @@ final class AnnouncementsPage {
 			'valid_from'     => $valid_from,
 			'valid_until'    => $valid_until,
 			'is_global'      => $is_global,
-			'attachment_url' => esc_url_raw(wp_unslash($_POST['attachment_url']  ?? '')),
+			'attachment_url' => esc_url_raw(wp_unslash($_POST['attachment_url']  ?? ''), ['http', 'https']),
 			'camp_ids'       => array_map('intval', (array) ($_POST['camp_ids']  ?? [])),
 		];
 
