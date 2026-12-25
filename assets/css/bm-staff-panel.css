@@ -731,6 +731,102 @@
 	font-size: .85rem;
 }
 
+/* ── Wylogowanie, licznik, formularze, zgłoszenia ──────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui--compact-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	border-radius: var(--bm-radius);
+	background: var(--bm-surface);
+	border: 1px solid var(--bm-border);
+	box-shadow: var(--bm-shadow);
+}
+
+.bm-ui.bm-ui--badge {
+	display: inline-flex;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 7px;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	background: #e30613 !important;
+	color: #fff !important;
+	font-size: .75rem;
+	font-weight: 700;
+	font-family: "Source Code Pro", ui-monospace, monospace;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__field {
+	margin-bottom: 12px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__req {
+	color: #e30613;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__choices {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__choice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+	cursor: pointer;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__choice input {
+	accent-color: var(--bm-primary);
+	width: 18px;
+	height: 18px;
+	margin: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv {
+	margin: 12px 0 0;
+	display: grid;
+	gap: 8px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv > div {
+	padding: 10px 14px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv dt {
+	font-size: .78rem;
+	font-weight: 600;
+	color: color-mix(in srgb, var(--bm-text) 65%, #fff);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv dd {
+	margin: 2px 0 0;
+	color: var(--bm-heading);
+	word-break: break-word;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prose {
+	line-height: 1.65;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prose img {
+	max-width: 100%;
+	height: auto;
+}
+
 /* ── Mobile 375px ─────────────────────────────────────────────────────── */
 
 @media (max-width: 767px) {

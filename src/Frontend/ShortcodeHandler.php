@@ -566,7 +566,7 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Pomoc', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmHelp()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Baza pomocy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<div class="bm-ui__grid"><input class="bm-ui__input" type="text" x-model="search" placeholder="' . esc_attr__('Szukaj…', 'basemgmt') . '"><button type="button" class="bm-ui__btn bm-ui__btn--small" @click="applyFilters()">' . esc_html__('Filtruj', 'basemgmt') . '</button></div>'
-			. '<template x-for="article in articles" :key="article.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openArticle(article.id)"><strong x-text="article.title"></strong></button></template>'
+			. '<template x-for="article in articles" :key="article.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openArticle(article.id)"><span class="bm-ui__item-main"><strong x-text="article.title"></strong><small class="bm-ui__meta" x-show="article.excerpt" x-text="article.excerpt"></small></span><span class="bm-ui__prio bm-ui__prio--normal" x-show="article.category" x-text="article.category"></span></button></template>'
 			. '</div></div>' );
 	}
 
@@ -574,7 +574,7 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Artykuł pomocy', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmHelp()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Artykuł pomocy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!current">' . esc_html__('Wybierz artykuł na liście pomocy.', 'basemgmt') . '</p>'
-			. '<template x-if="current"><div><h4 x-text="current.title"></h4><div x-html="current.content"></div></div></template>'
+			. '<template x-if="current"><div><h4 x-text="current.title"></h4><div class="bm-ui__prose" x-html="current.content"></div></div></template>'
 			. '</div></div>' );
 	}
 
@@ -582,7 +582,7 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Formularze', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmForms()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Formularze', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="filterCategory"><option value="">' . esc_html__('Wszystkie kategorie', 'basemgmt') . '</option><template x-for="c in categories" :key="c"><option :value="c" x-text="c"></option></template></select>'
-			. '<template x-for="formItem in filtered" :key="formItem.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openForm(formItem.id)"><strong x-text="formItem.title"></strong></button></template>'
+			. '<template x-for="formItem in filtered" :key="formItem.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openForm(formItem.id)"><span class="bm-ui__item-main"><strong x-text="formItem.title"></strong><small class="bm-ui__meta" x-show="formItem.description" x-text="formItem.description"></small></span><span class="bm-ui__prio bm-ui__prio--normal" x-show="formItem.category" x-text="formItem.category"></span></button></template>'
 			. '</div></div>' );
 	}
 
@@ -590,7 +590,13 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Wypełnianie formularza', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmForms()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Wypełnij formularz', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!currentForm">' . esc_html__('Wybierz formularz z listy formularzy.', 'basemgmt') . '</p>'
-			. '<template x-if="currentForm"><div><h4 x-text="currentForm.title"></h4><template x-for="f in fields" :key="f.id"><div><label class="bm-ui__label" x-text="f.label"></label><input class="bm-ui__input" type="text" x-model="formValues[f.field_key]"><small class="bm-ui__error" x-text="fieldError(f.field_key)"></small></div></template><p class="bm-ui__error" x-show="error" x-text="error"></p><button class="bm-ui__btn" type="button" @click="submit()" :disabled="submitting">' . esc_html__('Wyślij', 'basemgmt') . '</button><p class="bm-ui__success" x-show="submitted">' . esc_html__('Formularz wysłany.', 'basemgmt') . '</p></div></template>'
+			. '<template x-if="currentForm"><div><h4 x-text="currentForm.title"></h4><template x-for="f in fields" :key="f.id"><div class="bm-ui__field"><label class="bm-ui__label"><span x-text="f.label"></span><span class="bm-ui__req" x-show="f.is_required" aria-hidden="true"> *</span></label>'
+				. '<template x-if="f.type === \'textarea\'"><textarea class="bm-ui__input" rows="3" x-model="formValues[f.field_key]" :placeholder="f.placeholder || \'\'"></textarea></template>'
+				. '<template x-if="f.type === \'select\'"><select class="bm-ui__input" x-model="formValues[f.field_key]"><option value="">—</option><template x-for="o in (f.options || [])" :key="typeof o === \'object\' ? o.value : o"><option :value="typeof o === \'object\' ? o.value : o" x-text="typeof o === \'object\' ? (o.label || o.value) : o"></option></template></select></template>'
+				. '<template x-if="f.type === \'radio\'"><div class="bm-ui__choices"><template x-for="o in (f.options || [])" :key="typeof o === \'object\' ? o.value : o"><label class="bm-ui__choice"><input type="radio" :name="\'bm-f-\' + f.field_key" :value="typeof o === \'object\' ? o.value : o" x-model="formValues[f.field_key]"><span x-text="typeof o === \'object\' ? (o.label || o.value) : o"></span></label></template></div></template>'
+				. '<template x-if="f.type === \'checkbox\'"><div class="bm-ui__choices"><template x-for="o in (f.options || [])" :key="typeof o === \'object\' ? o.value : o"><label class="bm-ui__choice"><input type="checkbox" :value="typeof o === \'object\' ? o.value : o" x-model="formValues[f.field_key]"><span x-text="typeof o === \'object\' ? (o.label || o.value) : o"></span></label></template></div></template>'
+				. '<template x-if="!f.type || [\'text\',\'number\',\'email\',\'tel\',\'date\'].includes(f.type)"><input class="bm-ui__input" :type="f.type || \'text\'" x-model="formValues[f.field_key]" :placeholder="f.placeholder || \'\'"></template>'
+				. '<small class="bm-ui__hint" x-show="f.help_text" x-text="f.help_text"></small><small class="bm-ui__error" x-show="fieldError(f.field_key)" x-text="fieldError(f.field_key)"></small></div></template><p class="bm-ui__error" x-show="error" x-text="error"></p><button class="bm-ui__btn" type="button" @click="submit()" :disabled="submitting">' . esc_html__('Wyślij', 'basemgmt') . '</button><p class="bm-ui__success" x-show="submitted">' . esc_html__('Formularz wysłany.', 'basemgmt') . '</p></div></template>'
 			. '</div></div>' );
 	}
 
@@ -598,7 +604,7 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Moje zgłoszenia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmSubmissions()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Moje zgłoszenia', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="filterStatus" @change="applyFilter()"><option value="">' . esc_html__('Wszystkie statusy', 'basemgmt') . '</option><option value="new">' . esc_html__('Nowe', 'basemgmt') . '</option><option value="in_progress">' . esc_html__('W trakcie', 'basemgmt') . '</option><option value="waiting">' . esc_html__('Oczekuje', 'basemgmt') . '</option><option value="closed">' . esc_html__('Zamknięte', 'basemgmt') . '</option><option value="cancelled">' . esc_html__('Anulowane', 'basemgmt') . '</option></select>'
-			. '<template x-for="s in submissions" :key="s.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openSubmission(s.id)"><strong x-text="s.form_title || s.category"></strong><small x-text="statusLabel(s.status)"></small></button></template>'
+			. '<template x-for="s in submissions" :key="s.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openSubmission(s.id)"><span class="bm-ui__item-main"><strong x-text="s.form_title || s.category"></strong><small class="bm-ui__meta" x-show="s.created_at" x-text="s.created_at"></small></span><span :class="statusClass(s.status)" x-text="statusLabel(s.status)"></span></button></template>'
 			. '</div></div>' );
 	}
 
@@ -606,7 +612,7 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Szczegóły zgłoszenia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmSubmissions()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Szczegóły zgłoszenia', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!current">' . esc_html__('Wybierz zgłoszenie z listy.', 'basemgmt') . '</p>'
-			. '<template x-if="current"><div><p><strong>' . esc_html__('Status:', 'basemgmt') . '</strong> <span x-text="statusLabel(current.submission.status)"></span></p><p><strong>' . esc_html__('Priorytet:', 'basemgmt') . '</strong> <span x-text="priorityLabel(current.submission.priority)"></span></p><pre class="bm-ui__json" x-text="JSON.stringify(current.submission_data, null, 2)"></pre></div></template>'
+			. '<template x-if="current"><div><p><strong>' . esc_html__('Status:', 'basemgmt') . '</strong> <span x-text="statusLabel(current.submission.status)"></span></p><p><strong>' . esc_html__('Priorytet:', 'basemgmt') . '</strong> <span x-text="priorityLabel(current.submission.priority)"></span></p><dl class="bm-ui__kv"><template x-for="(v, k) in current.submission_data" :key="k"><div><dt x-text="k"></dt><dd x-text="Array.isArray(v) ? v.join(\', \') : v"></dd></div></template></dl></div></template>'
 			. '</div></div>' );
 	}
 
@@ -625,7 +631,7 @@ final class ShortcodeHandler {
 				. '<template x-for="doc in documents" :key="doc.id">'
 				.   '<div class="bm-ui__item">'
 				.     '<span x-text="docIcon(doc.document_type)" aria-hidden="true"></span>'
-				.     '<div>'
+				.     '<div class="bm-ui__item-main">'
 				.       '<strong x-text="doc.title"></strong>'
 				.       '<p class="bm-ui__muted" x-show="doc.description" x-text="doc.description"></p>'
 				.     '</div>'
@@ -748,6 +754,7 @@ final class ShortcodeHandler {
 				.       '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
 				.       '<button class="bm-ui__btn bm-ui__btn--small" @click="approve(doc.id)" :disabled="approving === doc.id" x-show="!doc.camp_approved_at" x-text="approving === doc.id ? \'Zatwierdzanie\u2026\' : \'Zatwierdź\'"></button>'
 				.   '</div>'
+				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !docs.length && !error">' . esc_html__('Brak dokumentów deklaracji.', 'basemgmt') . '</p>'
 				. '</div></div>'
@@ -783,6 +790,7 @@ final class ShortcodeHandler {
 				.     '</div>'
 				.     '<button class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="registerReturn(item.id)" x-show="item.issued_qty > (item.returned_qty ?? 0)">' . esc_html__('Zwrot', 'basemgmt') . '</button>'
 				.     '<small class="bm-ui__muted" x-text="\'Wydano: \' + item.issued_qty + \' szt.\'"></small>'
+				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !items.length">' . esc_html__('Brak zarejestrowanego sprzętu.', 'basemgmt') . '</p>'
 				. '</div></div>'
