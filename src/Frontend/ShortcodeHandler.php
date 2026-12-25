@@ -18,6 +18,7 @@ final class ShortcodeHandler {
 
 	/** @var array<string,string> */
 	private array $panel_shortcodes = [
+		'bm_panel_dashboard'           => 'dashboard',
 		'bm_panel_login'               => 'login',
 		'bm_panel_camp_header'         => 'camp_header',
 		'bm_panel_logout'              => 'logout',
@@ -240,6 +241,8 @@ final class ShortcodeHandler {
 		$this->render_init();
 
 		switch ($type) {
+			case 'dashboard':
+				return $this->panel_dashboard($atts);
 			case 'login':
 				return $this->panel_login($atts);
 			case 'camp_header':
@@ -344,6 +347,62 @@ final class ShortcodeHandler {
 				. '</div></div>',
 			'bm-ui--panel-login'
 		);
+	}
+
+	/**
+	 * Gotowy panel kadry: logowanie, nagłówek obozu i zakładki ze wszystkimi blokami.
+	 * Atrybut tabs="start,meldunek,..." wybiera i porządkuje zakładki.
+	 *
+	 * @param array<string,mixed> $atts
+	 */
+	private function panel_dashboard(array $atts = []): string {
+		$tabs = [
+			'start'     => [__('Pulpit', 'basemgmt'),               ['announcements', 'weather', 'announcement_form']],
+			'meldunek'  => [__('Meldunek', 'basemgmt'),             ['reports']],
+			'plan'      => [__('Plan i rezerwacje', 'basemgmt'),    ['schedule', 'reservations']],
+			'jadlospis' => [__('Jadłospis', 'basemgmt'),            ['menu_day', 'menu_week']],
+			'wiadomosci'=> [__('Wiadomości', 'basemgmt'),           ['conversations', 'conversation_new', 'conversation_thread']],
+			'pomoc'     => [__('Pomoc i formularze', 'basemgmt'),   ['help_list', 'help_article', 'forms_list', 'form', 'submissions_list', 'submission']],
+			'dokumenty' => [__('Dokumenty', 'basemgmt'),            ['folder_docs', 'camp_documents', 'decl_docs']],
+			'oboz'      => [__('Obóz', 'basemgmt'),                 ['damages', 'declaration', 'equipment']],
+		];
+
+		$wanted = array_filter(array_map('sanitize_key', explode(',', (string) ($atts['tabs'] ?? ''))));
+		if ($wanted) {
+			$picked = [];
+			foreach ($wanted as $key) {
+				if (isset($tabs[$key])) {
+					$picked[$key] = $tabs[$key];
+				}
+			}
+			$tabs = $picked ?: $tabs;
+		}
+
+		$first = (string) array_key_first($tabs);
+		$keys  = wp_json_encode(array_keys($tabs));
+
+		$html  = '<div class="bm-ui bm-ui--panel bm-ui--dashboard" x-data="{tab: \'' . esc_js($first) . '\', keys: ' . esc_attr($keys) . ', init() { const h = (location.hash || \'\').replace(\'#bm-\', \'\'); if (this.keys.includes(h)) this.tab = h; }, sel(k) { const m = {article: \'pomoc\', form: \'pomoc\', submission: \'pomoc\', thread: \'wiadomosci\', thread_new: \'wiadomosci\'}; if (m[k] && this.keys.includes(m[k])) this.go(m[k]); }, go(k) { this.tab = k; history.replaceState(null, \'\', \'#bm-\' + k); }}" @bm-select.window="sel($event.detail.kind)" x-cloak>';
+		$html .= $this->panel_login($atts);
+		$html .= '<div x-cloak x-show="$store.bm.authenticated">';
+		$html .= $this->panel_camp_header($atts);
+		$html .= '<div class="bm-dash__bar"><div class="bm-dash__tabs" role="tablist" aria-label="' . esc_attr__('Panel kadry', 'basemgmt') . '">';
+		foreach ($tabs as $key => $tab) {
+			$html .= '<button type="button" role="tab" class="bm-dash__tab" id="bm-tab-' . esc_attr($key) . '" aria-controls="bm-tabpanel-' . esc_attr($key) . '" :aria-selected="tab === \'' . esc_js($key) . '\' ? \'true\' : \'false\'" @click="go(\'' . esc_js($key) . '\')">' . esc_html($tab[0]) . '</button>';
+		}
+		$html .= '</div>';
+		$html .= '<div x-data="bmLogout()"><button type="button" class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="logout()">' . esc_html__('Wyloguj', 'basemgmt') . '</button></div>';
+		$html .= '</div>';
+
+		$wide = ['reports', 'schedule', 'menu_week', 'folder_docs'];
+		foreach ($tabs as $key => $tab) {
+			$html .= '<section class="bm-dash__panel" role="tabpanel" id="bm-tabpanel-' . esc_attr($key) . '" aria-labelledby="bm-tab-' . esc_attr($key) . '" x-show="tab === \'' . esc_js($key) . '\'"><div class="bm-dash__grid">';
+			foreach ($tab[1] as $element) {
+				$html .= '<div class="' . (in_array($element, $wide, true) ? 'bm-dash__wide' : 'bm-dash__cell') . '">' . $this->render_panel_element($element) . '</div>';
+			}
+			$html .= '</div></section>';
+		}
+
+		return $html . '</div></div>';
 	}
 
 	private function panel_camp_header(array $atts = []): string {

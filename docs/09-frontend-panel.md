@@ -13,6 +13,10 @@ Od teraz każdy główny element interfejsu kadry jest też dostępny jako short
 
 ---
 
+## Gotowy panel z zakładkami
+
+`[bm_panel_dashboard]` wstawia na całą szerokość strony kompletny panel kadry (logowanie, nagłówek obozu, zakładki: Pulpit, Meldunek, Plan i rezerwacje, Jadłospis, Wiadomości, Pomoc i formularze, Dokumenty, Obóz). Opcjonalnie `tabs="start,meldunek,plan"` wybiera i porządkuje zakładki (klucze: start, meldunek, plan, jadlospis, wiadomosci, pomoc, dokumenty, oboz). Zakładkę można wskazać w adresie (`#bm-meldunek`). Wygląd steruje się tymi samymi ustawieniami stylu co pojedyncze shortcody.
+
 ## Shortcode panelu kadry
 
 Podstawowe shortcody:

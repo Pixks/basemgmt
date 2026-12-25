@@ -1016,6 +1016,14 @@ $font_labels = [
                     ],
                 ],
             ],
+            __('Gotowy panel', 'basemgmt') => [
+                '[bm_panel_dashboard]' => [
+                    'desc'   => __('Kompletny panel kadry na całą szerokość strony: logowanie, nagłówek obozu i zakładki ze wszystkimi blokami.', 'basemgmt'),
+                    'params' => [
+                        'tabs' => __('Opcjonalna lista zakładek po przecinku, np. <code>tabs="start,meldunek,plan"</code>. Dostępne: start, meldunek, plan, jadlospis, wiadomosci, pomoc, dokumenty, oboz.', 'basemgmt'),
+                    ],
+                ],
+            ],
             __('Uwierzytelnianie', 'basemgmt') => [
                 '[bm_panel_login]' => [
                     'desc'   => __('Formularz logowania kadry do panelu.', 'basemgmt'),

@@ -894,3 +894,150 @@
 		animation: none !important;
 	}
 }
+
+/* ── Miękkie bloki w stylu zhp.pl: szare karty bez obramowań, duży tytuł, limonkowe plakietki ── */
+
+.bm-ui.bm-ui--panel .bm-ui__section-title {
+	font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: .01em;
+	text-transform: uppercase;
+	margin: 0 0 18px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card {
+	background: var(--bm-bg) !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	border-radius: calc(var(--bm-radius) + 8px) !important;
+	padding: 12px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__header {
+	background: transparent !important;
+	border: 0 !important;
+	padding: 8px 12px !important;
+	min-height: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__header h3 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__header:not(:has(> :not(h3))) {
+	display: none !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__body {
+	padding: 8px 12px 12px !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__item {
+	background: var(--bm-surface) !important;
+	border: 0;
+	border-radius: var(--bm-radius);
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__item--button:hover {
+	background: var(--bm-surface) !important;
+	box-shadow: 0 0 0 2px var(--bm-primary) inset !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prio--normal {
+	background: var(--bm-badge-bg);
+	color: var(--bm-badge-text);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prio {
+	border-radius: 8px;
+	padding: 3px 12px;
+}
+
+/* ── Gotowy panel z zakładkami [bm_panel_dashboard] ───────────────────── */
+
+.bm-ui.bm-ui--dashboard {
+	width: 100%;
+	max-width: none;
+}
+
+.bm-ui--dashboard .bm-dash__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	margin-bottom: 20px;
+}
+
+.bm-ui--dashboard .bm-dash__tabs {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 8px;
+	overflow-x: auto;
+	padding-bottom: 4px;
+	scrollbar-width: thin;
+}
+
+.bm-ui.bm-ui--dashboard .bm-dash__tab {
+	flex: 0 0 auto;
+	min-height: 44px;
+	padding: 10px 20px !important;
+	border: 0 !important;
+	border-radius: var(--bm-radius-pill) !important;
+	background: var(--bm-bg) !important;
+	color: var(--bm-heading) !important;
+	font-weight: 700;
+	font-size: .92rem;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bm-ui.bm-ui--dashboard .bm-dash__tab:hover {
+	background: var(--bm-tint) !important;
+}
+
+.bm-ui.bm-ui--dashboard .bm-dash__tab[aria-selected="true"] {
+	background: var(--bm-primary) !important;
+	color: var(--bm-btn-text) !important;
+}
+
+.bm-ui--dashboard .bm-dash__badge {
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--bm-err);
+	color: #fff;
+	font-size: .72rem;
+	line-height: 20px;
+	text-align: center;
+}
+
+.bm-ui--dashboard .bm-dash__panel > .bm-ui--panel {
+	margin-bottom: 28px;
+}
+
+.bm-ui--dashboard .bm-dash__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+	gap: 0 24px;
+	align-items: start;
+}
+
+.bm-ui--dashboard .bm-dash__grid > .bm-dash__wide {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+	.bm-ui--dashboard .bm-dash__tab {
+		padding: 8px 14px !important;
+		font-size: .85rem;
+	}
+}

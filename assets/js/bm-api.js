@@ -125,6 +125,13 @@ window.bmSelect = function (kind, id, url) {
 };
 window.bmGoto = function (selector, url) {
 	const el = document.querySelector(selector);
+	const pane = el && el.closest('[role="tabpanel"].bm-dash__panel');
+	if (pane) {
+		const tab = document.getElementById(pane.getAttribute('aria-labelledby'));
+		if (tab) tab.click();
+		setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+		return;
+	}
 	if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
 	if (url) window.location.href = url;
 };
