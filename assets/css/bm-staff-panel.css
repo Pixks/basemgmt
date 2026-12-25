@@ -290,6 +290,24 @@
 
 /* ── Nagłówek obozu ───────────────────────────────────────────────────── */
 
+.bm-ui.bm-ui--panel .bm-ui__camp-info {
+	background: transparent !important;
+	color: var(--bm-text);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-ico {
+	color: var(--bm-primary) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-guest,
+.bm-ui.bm-ui--panel .bm-ui__camp-date-row dt {
+	color: var(--bm-text) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-date-row dd {
+	color: var(--bm-heading) !important;
+}
+
 .bm-ui.bm-ui--panel .bm-ui__camp-body {
 	background: var(--bm-surface);
 }

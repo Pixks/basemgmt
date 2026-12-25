@@ -106,6 +106,10 @@ final class ShortcodeHandler {
 			BASEMGMT_VERSION
 		);
 
+		if ( PanelStyleSettings::get_settings()['font_family'] === 'stitch' ) {
+			wp_enqueue_style('basemgmt-stitch-fonts', PanelStyleSettings::STITCH_FONTS_URL, [], null);
+		}
+
 		$custom_font_url = PanelStyleSettings::get_custom_font_url();
 		if ( $custom_font_url !== '' ) {
 			wp_enqueue_style('basemgmt-custom-font', $custom_font_url, [], null);
@@ -710,15 +714,16 @@ final class ShortcodeHandler {
 				. '<p class="bm-ui__error" x-show="error" x-text="error"></p>'
 				. '<p class="bm-ui__muted" x-show="loading">' . esc_html__('Ładowanie…', 'basemgmt') . '</p>'
 				// Edit form
-				. '<div x-show="editing" class="bm-ui__stack">'
+				. '<template x-if="editing"><div class="bm-ui__stack">'
 				.   '<input class="bm-ui__input" type="date" x-model="editing.declaration_date">'
 				.   '<input class="bm-ui__input" type="number" min="0" x-model.number="editing.declared_persons" placeholder="' . esc_attr__('Liczba osób', 'basemgmt') . '">'
 				.   '<input class="bm-ui__input" type="time" x-model="editing.arrival_time" placeholder="' . esc_attr__('Godzina przyjazdu', 'basemgmt') . '">'
 				.   '<input class="bm-ui__input" type="time" x-model="editing.departure_time" placeholder="' . esc_attr__('Godzina wyjazdu', 'basemgmt') . '">'
 				.   '<div class="bm-ui__actions">'
 				.     '<button class="bm-ui__btn" type="button" @click="saveDay()" :disabled="saving" x-text="saving ? \'Zapisywanie\u2026\' : \'Zapisz\'"></button>'
+				.     '<button class="bm-ui__btn bm-ui__btn--ghost" type="button" @click="cancelEdit()">' . esc_html__('Anuluj', 'basemgmt') . '</button>'
 				.   '</div>'
-				. '</div>'
+				. '</div></template>'
 				// Days list
 				. '<template x-for="day in days" :key="day.declaration_date">'
 				.   '<div class="bm-ui__item">'

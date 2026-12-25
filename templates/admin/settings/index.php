@@ -220,6 +220,7 @@ $shadow_labels = [
 	'lg'   => __('Wyraźny', 'basemgmt'),
 ];
 $font_labels = [
+	'stitch'    => 'Instrument Sans / Wix Madefor (ZHP Panel Kadry)',
 	'lato'      => 'Lato',
 	'open-sans' => 'Open Sans',
 	'roboto'    => 'Roboto',
