@@ -35,7 +35,9 @@ window.bmApi = (function () {
 			opts.headers['Content-Type'] = 'application/json';
 			opts.body = JSON.stringify(body);
 		}
-		const res  = await fetch(base + path, opts);
+		// Przy prostych permalinkach restUrl ma już "?rest_route=", więc query dołączamy przez "&".
+		const url  = base.includes('?') ? base + path.replace('?', '&') : base + path;
+		const res  = await fetch(url, opts);
 		const data = await res.json().catch(() => ({}));
 		return { ok: res.ok, status: res.status, data };
 	}
@@ -71,7 +73,7 @@ window.bmApi = (function () {
 		getReservationSlots:(rid, date)  => request(`panel/reservations/slots?resource_id=${rid}&date=${date}`, 'GET'),
 		getMyReservations:  (status)     => request(`panel/reservations${status ? '?status=' + status : ''}`, 'GET'),
 		createReservation:  (payload)    => request('panel/reservations', 'POST', payload),
-		cancelReservation:  (id)         => request(`panel/reservations/${id}/cancel`, 'POST'),
+		cancelReservation:  (id)         => request(`panel/reservations/${id}/cancel`, 'POST', { nonce: bmConfig.panelNonce }),
 
 		// Weather (Pogoda)
 		getWeather:         ()       => request('panel/weather', 'GET'),
@@ -83,9 +85,9 @@ window.bmApi = (function () {
 
 		// Communication (Komunikacja)
 		getThreads:         ()             => request('panel/messages', 'GET'),
-		createThread:       (payload)      => request('panel/messages', 'POST', payload),
+		createThread:       (payload)      => request('panel/messages', 'POST', { ...payload, nonce: bmConfig.panelNonce }),
 		getThread:          (id)           => request(`panel/messages/${id}`, 'GET'),
-		replyThread:        (id, payload)  => request(`panel/messages/${id}/reply`, 'POST', payload),
+		replyThread:        (id, payload)  => request(`panel/messages/${id}/reply`, 'POST', { ...payload, nonce: bmConfig.panelNonce }),
 
 		// Help (Pomoc)
 		getHelp:            (params) => request('panel/help' + (params ? '?' + new URLSearchParams(params).toString() : ''), 'GET'),
@@ -94,7 +96,7 @@ window.bmApi = (function () {
 		// Forms & Submissions (Formularze i Zgłoszenia)
 		getForms:           (params) => request('panel/forms' + (params ? '?' + new URLSearchParams(params).toString() : ''), 'GET'),
 		getForm:            (id)     => request(`panel/forms/${id}`, 'GET'),
-		submitForm:         (payload)=> request('panel/submissions', 'POST', payload),
+		submitForm:         (payload)=> request('panel/submissions', 'POST', { ...payload, nonce: bmConfig.panelNonce }),
 		getSubmissions:     (params) => request('panel/submissions' + (params ? '?' + new URLSearchParams(params).toString() : ''), 'GET'),
 		getSubmission:      (id)     => request(`panel/submissions/${id}`, 'GET'),
 		getAttachmentUrl:   (subId, attId) => bmConfig.restUrl + `panel/submissions/${subId}/attachment/${attId}`,

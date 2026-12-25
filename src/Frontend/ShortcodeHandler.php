@@ -378,7 +378,7 @@ final class ShortcodeHandler {
 		$html .=       '<dt>' . esc_html__('Wyjazd', 'basemgmt') . '</dt>';
 		$html .=       '<dd x-text="camp ? camp.end_date : \'\'"></dd>';
 		$html .=     '</div>';
-		$html .=     '<div class="bm-ui__camp-date-row bm-ui__camp-nights" x-show="nightsCount > 0">';
+		$html .=     '<div class="bm-ui__camp-date-row bm-ui__camp-nights" x-show="nightsCount &gt; 0">';
 		$html .=       '<dt>' . esc_html__('Czas pobytu', 'basemgmt') . '</dt>';
 		$html .=       '<dd><span x-text="nightsCount"></span> ' . esc_html__('nocy', 'basemgmt') . '</dd>';
 		$html .=     '</div>';
@@ -441,7 +441,7 @@ final class ShortcodeHandler {
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Ogłoszenia', 'basemgmt') . '</h3><button class="bm-ui__btn bm-ui__btn--light bm-ui__btn--small" @click="refresh()">↻</button></div>'
 			. '<div class="bm-ui__body">'
 			. '<template x-for="ann in active" :key="ann.id"><div class="bm-ui__item bm-ui__ann" :class="ann.is_urgent ? \'bm-ui__item--urgent\' : \'\'" x-data="{open:false}">'
-			. '<div class="bm-ui__ann-head"><span class="bm-ui__prio" :class="\'bm-ui__prio--\' + (ann.is_urgent || ann.priority >= 9 ? \'urgent\' : (ann.priority >= 6 ? \'high\' : (ann.priority >= 3 ? \'normal\' : \'low\')))" x-text="ann.is_urgent || ann.priority >= 9 ? \'Pilny\' : (ann.priority >= 6 ? \'Wysoki\' : (ann.priority >= 3 ? \'Normalny\' : \'Niski\'))"></span>'
+			. '<div class="bm-ui__ann-head"><span class="bm-ui__prio" :class="\'bm-ui__prio--\' + (ann.is_urgent || ann.priority &gt;= 9 ? \'urgent\' : (ann.priority &gt;= 6 ? \'high\' : (ann.priority &gt;= 3 ? \'normal\' : \'low\')))" x-text="ann.is_urgent || ann.priority &gt;= 9 ? \'Pilny\' : (ann.priority &gt;= 6 ? \'Wysoki\' : (ann.priority &gt;= 3 ? \'Normalny\' : \'Niski\'))"></span>'
 			. '<small class="bm-ui__meta" x-show="ann.valid_until" x-text="\'Do: \' + ann.valid_until"></small></div>'
 			. '<strong class="bm-ui__ann-title" x-text="ann.title"></strong>'
 			. '<div class="bm-ui__ann-body" :class="open ? \'is-open\' : \'\'" x-html="ann.content"></div>'
@@ -523,7 +523,7 @@ final class ShortcodeHandler {
 			. '<strong x-text="item.title"></strong>'
 			. '<small class="bm-ui__meta" x-show="item.time_from" x-text="item.time_from ? item.time_from.slice(0,5) : \'\'"></small>'
 			. '<p class="bm-ui__muted" x-show="item.description" x-text="item.description"></p>'
-			. '<div class="bm-ui__chips" x-show="item.allergens"><template x-for="a in (item.allergens || \'\').split(\',\').map(s => s.trim()).filter(Boolean)" :key="a"><span class="bm-ui__chip" x-text="a"></span></template></div></div>';
+			. '<div class="bm-ui__chips" x-show="item.allergens"><template x-for="a in (item.allergens || \'\').split(\',\').map(s =&gt; s.trim()).filter(Boolean)" :key="a"><span class="bm-ui__chip" x-text="a"></span></template></div></div>';
 	}
 
 	private function panel_menu_day(): string {
@@ -538,7 +538,7 @@ final class ShortcodeHandler {
 	private function panel_menu_week(): string {
 		return $this->wrap_panel( __('Jadłospis', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmMenu()" x-cloak x-show="$store.bm.authenticated" x-init="init(); setViewMode(\'week\')">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Jadłospis tygodniowy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
-			. '<template x-for="dayItem in weekDays" :key="dayItem.date"><div class="bm-ui__item bm-ui__weekday" :class="dayItem.date === new Date().toISOString().slice(0,10) ? \'is-today\' : \'\'"><strong class="bm-ui__weekday-date" x-text="dayItem.date"></strong><div class="bm-ui__meals"><template x-for="item in dayItem.items" :key="item.id">' . $this->meal_card_html() . '</template></div></div></template>'
+			. '<template x-for="dayItem in weekDays" :key="dayItem.meal_date"><div class="bm-ui__item bm-ui__weekday" :class="dayItem.meal_date === new Date().toISOString().slice(0,10) ? \'is-today\' : \'\'"><strong class="bm-ui__weekday-date" x-text="dayItem.meal_date"></strong><div class="bm-ui__meals"><template x-for="item in dayItem.items" :key="item.id">' . $this->meal_card_html() . '</template></div></div></template>'
 			. '<p class="bm-ui__error" x-show="error" x-text="error"></p></div></div>' );
 	}
 
@@ -697,7 +697,7 @@ final class ShortcodeHandler {
 				.       '<span class="bm-ui__badge" :class="statusClass(dmg.status)" x-text="statusLabel(dmg.status)"></span>'
 				.     '</div>'
 				.     '<p class="bm-ui__muted" x-show="dmg.description" x-text="dmg.description"></p>'
-				.     '<small class="bm-ui__muted" x-show="dmg.cost > 0" x-text="\'Koszt: \' + dmg.cost + \' PLN\'"></small>'
+				.     '<small class="bm-ui__muted" x-show="dmg.cost &gt; 0" x-text="\'Koszt: \' + dmg.cost + \' PLN\'"></small>'
 				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !damages.length">' . esc_html__('Brak zgłoszonych szkód.', 'basemgmt') . '</p>'
@@ -793,7 +793,7 @@ final class ShortcodeHandler {
 				.       '<strong x-text="item.name"></strong>'
 				.       '<span class="bm-ui__muted" x-show="item.equipment_type" x-text="item.equipment_type"></span>'
 				.     '</div>'
-				.     '<button class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="registerReturn(item.id)" x-show="item.issued_qty > (item.returned_qty ?? 0)">' . esc_html__('Zwrot', 'basemgmt') . '</button>'
+				.     '<button class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="registerReturn(item.id)" x-show="item.issued_qty &gt; (item.returned_qty ?? 0)">' . esc_html__('Zwrot', 'basemgmt') . '</button>'
 				.     '<small class="bm-ui__muted" x-text="\'Wydano: \' + item.issued_qty + \' szt.\'"></small>'
 				.   '</div>'
 				. '</template>'
