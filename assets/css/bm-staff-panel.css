@@ -122,6 +122,7 @@
 
 .bm-ui.bm-ui--panel textarea.bm-ui__input {
 	min-height: 96px !important;
+	border-radius: 12px !important;
 }
 
 .bm-ui.bm-ui--panel .bm-ui__label {
