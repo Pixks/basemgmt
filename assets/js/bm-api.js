@@ -116,6 +116,20 @@ window.bmApi = (function () {
 	};
 })();
 
+// ── Cross-shortcode selection (lista → szczegóły w osobnych shortcodach) ─────
+window.bmSelect = function (kind, id, url) {
+	try { sessionStorage.setItem('bm_sel_' + kind, String(id)); } catch (e) { /* brak storage */ }
+	const detail = { kind, id, handled: false };
+	window.dispatchEvent(new CustomEvent('bm-select', { detail }));
+	if (!detail.handled && url) window.location.href = url;
+};
+window.bmSelected = function (kind) {
+	try {
+		const v = sessionStorage.getItem('bm_sel_' + kind);
+		return v ? parseInt(v, 10) : 0;
+	} catch (e) { return 0; }
+};
+
 
 // ── Alpine store & component registration ────────────────────────────────────
 //

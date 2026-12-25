@@ -69,6 +69,11 @@
 	color: var(--bm-heading);
 }
 
+/* Alpine x-show ustawia inline display:none; bazowe reguły !important na przyciskach by to nadpisywały. */
+.bm-ui.bm-ui--panel [style*="display: none"] {
+	display: none !important;
+}
+
 /* ── Przyciski: główny (wypełniony) / ghost (obrys) / mały ──────────────── */
 
 .bm-ui.bm-ui--panel .bm-ui__btn {
