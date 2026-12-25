@@ -123,6 +123,11 @@ window.bmSelect = function (kind, id, url) {
 	window.dispatchEvent(new CustomEvent('bm-select', { detail }));
 	if (!detail.handled && url) window.location.href = url;
 };
+window.bmGoto = function (selector, url) {
+	const el = document.querySelector(selector);
+	if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+	if (url) window.location.href = url;
+};
 window.bmSelected = function (kind) {
 	try {
 		const v = sessionStorage.getItem('bm_sel_' + kind);

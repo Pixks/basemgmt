@@ -243,7 +243,7 @@ final class ShortcodeHandler {
 			case 'login':
 				return $this->panel_login($atts);
 			case 'camp_header':
-				return $this->panel_camp_header();
+				return $this->panel_camp_header($atts);
 			case 'logout':
 				return $this->panel_logout();
 			case 'announcements':
@@ -346,7 +346,9 @@ final class ShortcodeHandler {
 		);
 	}
 
-	private function panel_camp_header(): string {
+	private function panel_camp_header(array $atts = []): string {
+		$reports_url = $this->nav_url($atts, 'reports_url');
+		$goto = ' @click="bmGoto(\'.bm-ui--reports\', \'' . $reports_url . '\')"';
 		// ── Inline SVG icon helpers ──────────────────────────────────────────────
 		$ico_user = '<svg class="bm-ui__camp-ico" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 		$ico_cal  = '<svg class="bm-ui__camp-ico" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
@@ -394,7 +396,7 @@ final class ShortcodeHandler {
 		$html .=     '<strong class="bm-ui__camp-checkin-label">' . esc_html__('Meldunek wymagany', 'basemgmt') . '</strong>';
 		$html .=   '</div>';
 		$html .=   '<p class="bm-ui__camp-checkin-desc">' . esc_html__('Uzupełnij dane meldunkowe przed rozpoczęciem pobytu.', 'basemgmt') . '</p>';
-		$html .=   '<button type="button" class="bm-ui__btn bm-ui__camp-checkin-cta">' . esc_html__('Uzupełnij meldunek', 'basemgmt') . '</button>';
+		$html .=   '<button type="button" class="bm-ui__btn bm-ui__camp-checkin-cta"' . $goto . '>' . esc_html__('Uzupełnij meldunek', 'basemgmt') . '</button>';
 		$html .= '</div>';
 
 		// Variant: completed
@@ -403,7 +405,7 @@ final class ShortcodeHandler {
 		$html .=     '<strong class="bm-ui__camp-checkin-label">' . esc_html__('Meldunek potwierdzony', 'basemgmt') . '</strong>';
 		$html .=   '</div>';
 		$html .=   '<p class="bm-ui__camp-checkin-desc">' . esc_html__('Dane meldunkowe zostały zapisane.', 'basemgmt') . '</p>';
-		$html .=   '<button type="button" class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small bm-ui__camp-checkin-cta">' . esc_html__('Zobacz dane meldunku', 'basemgmt') . '</button>';
+		$html .=   '<button type="button" class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small bm-ui__camp-checkin-cta"' . $goto . '>' . esc_html__('Zobacz dane meldunku', 'basemgmt') . '</button>';
 		$html .= '</div>';
 
 		// Variant: unavailable
@@ -463,7 +465,7 @@ final class ShortcodeHandler {
 	}
 
 	private function panel_reports(): string {
-		return $this->wrap_panel( __('Meldunek dzienny', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmReports()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+		return $this->wrap_panel( __('Meldunek dzienny', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card bm-ui--reports" x-data="bmReports()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Meldunek dzienny', 'basemgmt') . '</h3><span x-text="statusLabel"></span></div><div class="bm-ui__body">'
 			. '<div class="bm-ui__steppers">'
 			. $this->stepper_html('participants', __('Uczestnicy', 'basemgmt'))
@@ -574,6 +576,7 @@ final class ShortcodeHandler {
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Baza pomocy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<div class="bm-ui__grid"><input class="bm-ui__input" type="text" x-model="search" placeholder="' . esc_attr__('Szukaj…', 'basemgmt') . '"><button type="button" class="bm-ui__btn bm-ui__btn--small" @click="applyFilters()">' . esc_html__('Filtruj', 'basemgmt') . '</button></div>'
 			. '<template x-for="article in articles" :key="article.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'article\', article.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="article.title"></strong><small class="bm-ui__meta" x-show="article.excerpt" x-text="article.excerpt"></small></span><span class="bm-ui__prio bm-ui__prio--normal" x-show="article.category" x-text="article.category"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!articles.length">' . esc_html__('Brak artykułów spełniających kryteria.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
@@ -591,6 +594,7 @@ final class ShortcodeHandler {
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Formularze', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="filterCategory"><option value="">' . esc_html__('Wszystkie kategorie', 'basemgmt') . '</option><template x-for="c in categories" :key="c"><option :value="c" x-text="c"></option></template></select>'
 			. '<template x-for="formItem in filtered" :key="formItem.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'form\', formItem.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="formItem.title"></strong><small class="bm-ui__meta" x-show="formItem.description" x-text="formItem.description"></small></span><span class="bm-ui__prio bm-ui__prio--normal" x-show="formItem.category" x-text="formItem.category"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!filtered.length">' . esc_html__('Brak dostępnych formularzy.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
@@ -614,6 +618,7 @@ final class ShortcodeHandler {
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Moje zgłoszenia', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="filterStatus" @change="applyFilter()"><option value="">' . esc_html__('Wszystkie statusy', 'basemgmt') . '</option><option value="new">' . esc_html__('Nowe', 'basemgmt') . '</option><option value="in_progress">' . esc_html__('W trakcie', 'basemgmt') . '</option><option value="waiting">' . esc_html__('Oczekuje', 'basemgmt') . '</option><option value="closed">' . esc_html__('Zamknięte', 'basemgmt') . '</option><option value="cancelled">' . esc_html__('Anulowane', 'basemgmt') . '</option></select>'
 			. '<template x-for="s in submissions" :key="s.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'submission\', s.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="s.form_title || s.category"></strong><small class="bm-ui__meta" x-show="s.created_at" x-text="s.created_at"></small></span><span :class="statusClass(s.status)" x-text="statusLabel(s.status)"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!submissions.length">' . esc_html__('Brak wysłanych zgłoszeń.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
@@ -799,7 +804,7 @@ final class ShortcodeHandler {
 				.       '<span class="bm-ui__muted" x-show="item.equipment_type" x-text="item.equipment_type"></span>'
 				.     '</div>'
 				.     '<button class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="registerReturn(item.id)" x-show="item.issued_qty &gt; (item.returned_qty ?? 0)">' . esc_html__('Zwrot', 'basemgmt') . '</button>'
-				.     '<small class="bm-ui__muted" x-text="\'Wydano: \' + item.issued_qty + \' szt.\'"></small>'
+				.     '<small class="bm-ui__muted" x-text="\'Wydano: \' + item.issued_qty + \' szt.\' + ((item.returned_qty ?? 0) &gt; 0 ? \' · Zwrócono: \' + item.returned_qty : \'\')"></small>'
 				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !items.length">' . esc_html__('Brak zarejestrowanego sprzętu.', 'basemgmt') . '</p>'
