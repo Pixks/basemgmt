@@ -35,7 +35,9 @@ window.bmApi = (function () {
 			opts.headers['Content-Type'] = 'application/json';
 			opts.body = JSON.stringify(body);
 		}
-		const res  = await fetch(base + path, opts);
+		// Przy prostych permalinkach restUrl ma już "?rest_route=", więc query dołączamy przez "&".
+		const url  = base.includes('?') ? base + path.replace('?', '&') : base + path;
+		const res  = await fetch(url, opts);
 		const data = await res.json().catch(() => ({}));
 		return { ok: res.ok, status: res.status, data };
 	}
@@ -71,7 +73,7 @@ window.bmApi = (function () {
 		getReservationSlots:(rid, date)  => request(`panel/reservations/slots?resource_id=${rid}&date=${date}`, 'GET'),
 		getMyReservations:  (status)     => request(`panel/reservations${status ? '?status=' + status : ''}`, 'GET'),
 		createReservation:  (payload)    => request('panel/reservations', 'POST', payload),
-		cancelReservation:  (id)         => request(`panel/reservations/${id}/cancel`, 'POST'),
+		cancelReservation:  (id)         => request(`panel/reservations/${id}/cancel`, 'POST', { nonce: bmConfig.panelNonce }),
 
 		// Weather (Pogoda)
 		getWeather:         ()       => request('panel/weather', 'GET'),
@@ -83,9 +85,9 @@ window.bmApi = (function () {
 
 		// Communication (Komunikacja)
 		getThreads:         ()             => request('panel/messages', 'GET'),
-		createThread:       (payload)      => request('panel/messages', 'POST', payload),
+		createThread:       (payload)      => request('panel/messages', 'POST', { ...payload, nonce: bmConfig.panelNonce }),
 		getThread:          (id)           => request(`panel/messages/${id}`, 'GET'),
-		replyThread:        (id, payload)  => request(`panel/messages/${id}/reply`, 'POST', payload),
+		replyThread:        (id, payload)  => request(`panel/messages/${id}/reply`, 'POST', { ...payload, nonce: bmConfig.panelNonce }),
 
 		// Help (Pomoc)
 		getHelp:            (params) => request('panel/help' + (params ? '?' + new URLSearchParams(params).toString() : ''), 'GET'),
@@ -94,7 +96,7 @@ window.bmApi = (function () {
 		// Forms & Submissions (Formularze i Zgłoszenia)
 		getForms:           (params) => request('panel/forms' + (params ? '?' + new URLSearchParams(params).toString() : ''), 'GET'),
 		getForm:            (id)     => request(`panel/forms/${id}`, 'GET'),
-		submitForm:         (payload)=> request('panel/submissions', 'POST', payload),
+		submitForm:         (payload)=> request('panel/submissions', 'POST', { ...payload, nonce: bmConfig.panelNonce }),
 		getSubmissions:     (params) => request('panel/submissions' + (params ? '?' + new URLSearchParams(params).toString() : ''), 'GET'),
 		getSubmission:      (id)     => request(`panel/submissions/${id}`, 'GET'),
 		getAttachmentUrl:   (subId, attId) => bmConfig.restUrl + `panel/submissions/${subId}/attachment/${attId}`,
@@ -113,6 +115,32 @@ window.bmApi = (function () {
 		returnEquipment:      (id, qty, nonce) => request(`panel/folder/equipment/${id}/return`, 'POST', { return_qty: qty, nonce }),
 	};
 })();
+
+// ── Cross-shortcode selection (lista → szczegóły w osobnych shortcodach) ─────
+window.bmSelect = function (kind, id, url) {
+	try { sessionStorage.setItem('bm_sel_' + kind, String(id)); } catch (e) { /* brak storage */ }
+	const detail = { kind, id, handled: false };
+	window.dispatchEvent(new CustomEvent('bm-select', { detail }));
+	if (!detail.handled && url) window.location.href = url;
+};
+window.bmGoto = function (selector, url) {
+	const el = document.querySelector(selector);
+	const pane = el && el.closest('[role="tabpanel"].bm-dash__panel');
+	if (pane) {
+		const tab = document.getElementById(pane.getAttribute('aria-labelledby'));
+		if (tab) tab.click();
+		setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+		return;
+	}
+	if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+	if (url) window.location.href = url;
+};
+window.bmSelected = function (kind) {
+	try {
+		const v = sessionStorage.getItem('bm_sel_' + kind);
+		return v ? parseInt(v, 10) : 0;
+	} catch (e) { return 0; }
+};
 
 
 // ── Alpine store & component registration ────────────────────────────────────

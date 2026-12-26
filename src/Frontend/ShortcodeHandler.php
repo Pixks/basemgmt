@@ -18,6 +18,7 @@ final class ShortcodeHandler {
 
 	/** @var array<string,string> */
 	private array $panel_shortcodes = [
+		'bm_panel_dashboard'           => 'dashboard',
 		'bm_panel_login'               => 'login',
 		'bm_panel_camp_header'         => 'camp_header',
 		'bm_panel_logout'              => 'logout',
@@ -98,6 +99,17 @@ final class ShortcodeHandler {
 			BASEMGMT_VERSION
 		);
 		wp_add_inline_style('basemgmt-shortcodes', PanelStyleSettings::build_inline_css());
+
+		wp_enqueue_style(
+			'basemgmt-staff-panel',
+			BASEMGMT_URL . 'assets/css/bm-staff-panel.css',
+			['basemgmt-shortcodes'],
+			BASEMGMT_VERSION
+		);
+
+		if ( PanelStyleSettings::get_settings()['font_family'] === 'stitch' ) {
+			wp_enqueue_style('basemgmt-stitch-fonts', PanelStyleSettings::STITCH_FONTS_URL, [], null);
+		}
 
 		$custom_font_url = PanelStyleSettings::get_custom_font_url();
 		if ( $custom_font_url !== '' ) {
@@ -229,10 +241,12 @@ final class ShortcodeHandler {
 		$this->render_init();
 
 		switch ($type) {
+			case 'dashboard':
+				return $this->panel_dashboard($atts);
 			case 'login':
 				return $this->panel_login($atts);
 			case 'camp_header':
-				return $this->panel_camp_header();
+				return $this->panel_camp_header($atts);
 			case 'logout':
 				return $this->panel_logout();
 			case 'announcements':
@@ -252,21 +266,21 @@ final class ShortcodeHandler {
 			case 'menu_week':
 				return $this->panel_menu_week();
 			case 'conversations':
-				return $this->panel_conversations();
+				return $this->panel_conversations($atts);
 			case 'conversation_new':
 				return $this->panel_conversation_new();
 			case 'conversation_thread':
 				return $this->panel_conversation_thread();
 			case 'help_list':
-				return $this->panel_help_list();
+				return $this->panel_help_list($atts);
 			case 'help_article':
 				return $this->panel_help_article();
 			case 'forms_list':
-				return $this->panel_forms_list();
+				return $this->panel_forms_list($atts);
 			case 'form':
 				return $this->panel_form();
 			case 'submissions_list':
-				return $this->panel_submissions_list();
+				return $this->panel_submissions_list($atts);
 			case 'submission':
 				return $this->panel_submission();
 			case 'unread_counter':
@@ -335,7 +349,65 @@ final class ShortcodeHandler {
 		);
 	}
 
-	private function panel_camp_header(): string {
+	/**
+	 * Gotowy panel kadry: logowanie, nagłówek obozu i zakładki ze wszystkimi blokami.
+	 * Atrybut tabs="start,meldunek,..." wybiera i porządkuje zakładki.
+	 *
+	 * @param array<string,mixed> $atts
+	 */
+	private function panel_dashboard(array $atts = []): string {
+		$tabs = [
+			'start'     => [__('Pulpit', 'basemgmt'),               ['announcements', 'weather', 'announcement_form']],
+			'meldunek'  => [__('Meldunek', 'basemgmt'),             ['reports']],
+			'plan'      => [__('Plan i rezerwacje', 'basemgmt'),    ['schedule', 'reservations']],
+			'jadlospis' => [__('Jadłospis', 'basemgmt'),            ['menu_day', 'menu_week']],
+			'wiadomosci'=> [__('Wiadomości', 'basemgmt'),           ['conversations', 'conversation_new', 'conversation_thread']],
+			'pomoc'     => [__('Pomoc i formularze', 'basemgmt'),   ['help_list', 'help_article', 'forms_list', 'form', 'submissions_list', 'submission']],
+			'dokumenty' => [__('Dokumenty', 'basemgmt'),            ['folder_docs', 'camp_documents', 'decl_docs']],
+			'oboz'      => [__('Obóz', 'basemgmt'),                 ['damages', 'declaration', 'equipment']],
+		];
+
+		$wanted = array_filter(array_map('sanitize_key', explode(',', (string) ($atts['tabs'] ?? ''))));
+		if ($wanted) {
+			$picked = [];
+			foreach ($wanted as $key) {
+				if (isset($tabs[$key])) {
+					$picked[$key] = $tabs[$key];
+				}
+			}
+			$tabs = $picked ?: $tabs;
+		}
+
+		$first = (string) array_key_first($tabs);
+		$keys  = wp_json_encode(array_keys($tabs));
+
+		$html  = '<div class="bm-ui bm-ui--panel bm-ui--dashboard" x-data="{tab: \'' . esc_js($first) . '\', keys: ' . esc_attr($keys) . ', init() { const h = (location.hash || \'\').replace(\'#bm-\', \'\'); if (this.keys.includes(h)) this.tab = h; }, sel(k) { const m = {article: \'pomoc\', form: \'pomoc\', submission: \'pomoc\', thread: \'wiadomosci\', thread_new: \'wiadomosci\'}; if (m[k] && this.keys.includes(m[k])) this.go(m[k]); }, go(k) { this.tab = k; history.replaceState(null, \'\', \'#bm-\' + k); }}" @bm-select.window="sel($event.detail.kind)" x-cloak>';
+		$html .= $this->panel_login($atts);
+		$html .= '<div x-cloak x-show="$store.bm.authenticated">';
+		$html .= $this->panel_camp_header($atts);
+		$html .= '<div class="bm-dash__bar"><div class="bm-dash__tabs" role="tablist" aria-label="' . esc_attr__('Panel kadry', 'basemgmt') . '">';
+		foreach ($tabs as $key => $tab) {
+			$html .= '<button type="button" role="tab" class="bm-dash__tab" id="bm-tab-' . esc_attr($key) . '" aria-controls="bm-tabpanel-' . esc_attr($key) . '" :aria-selected="tab === \'' . esc_js($key) . '\' ? \'true\' : \'false\'" @click="go(\'' . esc_js($key) . '\')">' . esc_html($tab[0]) . '</button>';
+		}
+		$html .= '</div>';
+		$html .= '<div x-data="bmLogout()"><button type="button" class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="logout()">' . esc_html__('Wyloguj', 'basemgmt') . '</button></div>';
+		$html .= '</div>';
+
+		$wide = ['reports', 'schedule', 'menu_week', 'folder_docs'];
+		foreach ($tabs as $key => $tab) {
+			$html .= '<section class="bm-dash__panel" role="tabpanel" id="bm-tabpanel-' . esc_attr($key) . '" aria-labelledby="bm-tab-' . esc_attr($key) . '" x-show="tab === \'' . esc_js($key) . '\'"><div class="bm-dash__grid">';
+			foreach ($tab[1] as $element) {
+				$html .= '<div class="' . (in_array($element, $wide, true) ? 'bm-dash__wide' : 'bm-dash__cell') . '">' . $this->render_panel_element($element) . '</div>';
+			}
+			$html .= '</div></section>';
+		}
+
+		return $html . '</div></div>';
+	}
+
+	private function panel_camp_header(array $atts = []): string {
+		$reports_url = $this->nav_url($atts, 'reports_url');
+		$goto = ' @click="bmGoto(\'.bm-ui--reports\', \'' . $reports_url . '\')"';
 		// ── Inline SVG icon helpers ──────────────────────────────────────────────
 		$ico_user = '<svg class="bm-ui__camp-ico" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 		$ico_cal  = '<svg class="bm-ui__camp-ico" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
@@ -367,7 +439,7 @@ final class ShortcodeHandler {
 		$html .=       '<dt>' . esc_html__('Wyjazd', 'basemgmt') . '</dt>';
 		$html .=       '<dd x-text="camp ? camp.end_date : \'\'"></dd>';
 		$html .=     '</div>';
-		$html .=     '<div class="bm-ui__camp-date-row bm-ui__camp-nights" x-show="nightsCount > 0">';
+		$html .=     '<div class="bm-ui__camp-date-row bm-ui__camp-nights" x-show="nightsCount &gt; 0">';
 		$html .=       '<dt>' . esc_html__('Czas pobytu', 'basemgmt') . '</dt>';
 		$html .=       '<dd><span x-text="nightsCount"></span> ' . esc_html__('nocy', 'basemgmt') . '</dd>';
 		$html .=     '</div>';
@@ -383,7 +455,7 @@ final class ShortcodeHandler {
 		$html .=     '<strong class="bm-ui__camp-checkin-label">' . esc_html__('Meldunek wymagany', 'basemgmt') . '</strong>';
 		$html .=   '</div>';
 		$html .=   '<p class="bm-ui__camp-checkin-desc">' . esc_html__('Uzupełnij dane meldunkowe przed rozpoczęciem pobytu.', 'basemgmt') . '</p>';
-		$html .=   '<button type="button" class="bm-ui__btn bm-ui__camp-checkin-cta">' . esc_html__('Uzupełnij meldunek', 'basemgmt') . '</button>';
+		$html .=   '<button type="button" class="bm-ui__btn bm-ui__camp-checkin-cta"' . $goto . '>' . esc_html__('Uzupełnij meldunek', 'basemgmt') . '</button>';
 		$html .= '</div>';
 
 		// Variant: completed
@@ -392,7 +464,7 @@ final class ShortcodeHandler {
 		$html .=     '<strong class="bm-ui__camp-checkin-label">' . esc_html__('Meldunek potwierdzony', 'basemgmt') . '</strong>';
 		$html .=   '</div>';
 		$html .=   '<p class="bm-ui__camp-checkin-desc">' . esc_html__('Dane meldunkowe zostały zapisane.', 'basemgmt') . '</p>';
-		$html .=   '<button type="button" class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small bm-ui__camp-checkin-cta">' . esc_html__('Zobacz dane meldunku', 'basemgmt') . '</button>';
+		$html .=   '<button type="button" class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small bm-ui__camp-checkin-cta"' . $goto . '>' . esc_html__('Zobacz dane meldunku', 'basemgmt') . '</button>';
 		$html .= '</div>';
 
 		// Variant: unavailable
@@ -429,7 +501,12 @@ final class ShortcodeHandler {
 		return $this->wrap_panel( __('Aktualności', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmAnnouncements()" x-cloak x-show="$store.bm.authenticated">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Ogłoszenia', 'basemgmt') . '</h3><button class="bm-ui__btn bm-ui__btn--light bm-ui__btn--small" @click="refresh()">↻</button></div>'
 			. '<div class="bm-ui__body">'
-			. '<template x-for="ann in active" :key="ann.id"><div class="bm-ui__item"><strong x-text="ann.title"></strong><div x-html="ann.content"></div><small class="bm-ui__muted" x-text="ann.valid_until"></small></div></template>'
+			. '<template x-for="ann in active" :key="ann.id"><div class="bm-ui__item bm-ui__ann" :class="ann.is_urgent ? \'bm-ui__item--urgent\' : \'\'" x-data="{open:false}">'
+			. '<div class="bm-ui__ann-head"><span class="bm-ui__prio" :class="\'bm-ui__prio--\' + (ann.is_urgent || ann.priority &gt;= 9 ? \'urgent\' : (ann.priority &gt;= 6 ? \'high\' : (ann.priority &gt;= 3 ? \'normal\' : \'low\')))" x-text="ann.is_urgent || ann.priority &gt;= 9 ? \'Pilny\' : (ann.priority &gt;= 6 ? \'Wysoki\' : (ann.priority &gt;= 3 ? \'Normalny\' : \'Niski\'))"></span>'
+			. '<small class="bm-ui__meta" x-show="ann.valid_until" x-text="\'Do: \' + ann.valid_until"></small></div>'
+			. '<strong class="bm-ui__ann-title" x-text="ann.title"></strong>'
+			. '<div class="bm-ui__ann-body" :class="open ? \'is-open\' : \'\'" x-html="ann.content"></div>'
+			. '<button type="button" class="bm-ui__more" @click="open = !open" :aria-expanded="open" x-text="open ? \'Zwiń ↑\' : \'Rozwiń →\'"></button></div></template>'
 			. '<p class="bm-ui__muted" x-show="!active.length">' . esc_html__('Brak aktywnych ogłoszeń.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
@@ -447,14 +524,30 @@ final class ShortcodeHandler {
 	}
 
 	private function panel_reports(): string {
-		return $this->wrap_panel( __('Meldunek dzienny', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmReports()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+		return $this->wrap_panel( __('Meldunek dzienny', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card bm-ui--reports" x-data="bmReports()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Meldunek dzienny', 'basemgmt') . '</h3><span x-text="statusLabel"></span></div><div class="bm-ui__body">'
-			. '<div class="bm-ui__grid"><input class="bm-ui__input" type="number" x-model.number="form.participants" min="0" placeholder="' . esc_attr__('Uczestnicy', 'basemgmt') . '"><input class="bm-ui__input" type="number" x-model.number="form.staff" min="0" placeholder="' . esc_attr__('Kadra', 'basemgmt') . '"><input class="bm-ui__input" type="number" x-model.number="form.workers" min="0" placeholder="' . esc_attr__('Pracownicy', 'basemgmt') . '"></div>'
-			. '<textarea class="bm-ui__input" x-model="form.notes" rows="3" placeholder="' . esc_attr__('Uwagi', 'basemgmt') . '"></textarea>'
-			. '<p class="bm-ui__muted">' . esc_html__('Łącznie:', 'basemgmt') . ' <strong x-text="total"></strong></p>'
+			. '<div class="bm-ui__steppers">'
+			. $this->stepper_html('participants', __('Uczestnicy', 'basemgmt'))
+			. $this->stepper_html('staff', __('Kadra', 'basemgmt'))
+			. $this->stepper_html('workers', __('Pracownicy', 'basemgmt'))
+			. '</div>'
+			. '<label class="bm-ui__label" for="bm-report-notes">' . esc_html__('Uwagi', 'basemgmt') . '</label>'
+			. '<textarea id="bm-report-notes" class="bm-ui__input" x-model="form.notes" rows="3" placeholder="' . esc_attr__('Uwagi', 'basemgmt') . '"></textarea>'
+			. '<p class="bm-ui__total">' . esc_html__('Łącznie:', 'basemgmt') . ' <strong x-text="total"></strong></p>'
+			. '<div class="bm-ui__history" x-show="history && history.length"><h4>' . esc_html__('Historia meldunków', 'basemgmt') . '</h4>'
+			. '<template x-for="h in history" :key="h.count_date"><div class="bm-ui__line"><span x-text="h.count_date"></span><span x-text="(h.participants + h.staff + h.workers) + \' os.\'"></span></div></template></div>'
 			. '<p class="bm-ui__success" x-show="success" x-text="success"></p><p class="bm-ui__error" x-show="error" x-text="error"></p>'
 			. '<div class="bm-ui__actions"><button type="button" class="bm-ui__btn bm-ui__btn--ghost" @click="saveDraft()" :disabled="loading || isSubmitted">' . esc_html__('Zapisz roboczo', 'basemgmt') . '</button><button type="button" class="bm-ui__btn" @click="submit()" :disabled="loading || isSubmitted">' . esc_html__('Wyślij', 'basemgmt') . '</button></div>'
 			. '</div></div>' );
+	}
+
+	private function stepper_html(string $key, string $label): string {
+		return '<div class="bm-ui__stepper"><span class="bm-ui__stepper-label">' . esc_html($label) . '</span>'
+			. '<div class="bm-ui__stepper-ctl">'
+			. '<button type="button" class="bm-ui__step" aria-label="' . esc_attr(sprintf(__('Zmniejsz: %s', 'basemgmt'), $label)) . '" @click="form.' . $key . ' = Math.max(0, (form.' . $key . ' || 0) - 1)">−</button>'
+			. '<input class="bm-ui__input" type="number" min="0" x-model.number="form.' . $key . '" aria-label="' . esc_attr($label) . '">'
+			. '<button type="button" class="bm-ui__step" aria-label="' . esc_attr(sprintf(__('Zwiększ: %s', 'basemgmt'), $label)) . '" @click="form.' . $key . ' = (form.' . $key . ' || 0) + 1">+</button>'
+			. '</div></div>';
 	}
 
 	private function panel_weather(): string {
@@ -462,16 +555,17 @@ final class ShortcodeHandler {
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Pogoda i alerty', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="loading">' . esc_html__('Ładowanie…', 'basemgmt') . '</p>'
 			. '<p class="bm-ui__error" x-show="error" x-text="error"></p>'
-			. '<template x-if="current"><div><p><strong x-text="current.icon"></strong> <span x-text="current.label"></span></p><p><span x-text="current.temperature"></span>°C · 💨 <span x-text="current.windspeed"></span> km/h</p></div></template>'
-			. '<template x-for="day in forecast" :key="day.date"><div class="bm-ui__item"><strong x-text="day.date"></strong><span x-text="day.icon + \' \' + day.label"></span></div></template>'
-			. '<template x-for="alert in alerts" :key="alert.id"><div class="bm-ui__item" :class="alert.is_urgent ? \'bm-ui__item--urgent\' : \'\'"><strong x-text="alert.title"></strong><p x-text="alert.message"></p></div></template>'
+			. '<template x-if="current"><div class="bm-ui__wx-now"><span class="bm-ui__wx-icon" x-text="current.icon"></span><div><div class="bm-ui__wx-temp"><span x-text="Math.round(current.temperature)"></span>°C</div><div class="bm-ui__wx-label" x-text="current.label"></div>'
+			. '<div class="bm-ui__meta">💨 <span x-text="current.windspeed"></span> km/h<template x-if="current.humidity != null"><span> · 💧 <span x-text="current.humidity"></span>%</span></template></div></div></div></template>'
+			. '<div class="bm-ui__wx-forecast"><template x-for="day in forecast" :key="day.date"><div class="bm-ui__wx-day"><span class="bm-ui__meta" x-text="day.date"></span><span class="bm-ui__wx-icon" x-text="day.icon" :title="day.label"></span><strong><span x-text="Math.round(day.temp_max)"></span>°</strong> <span class="bm-ui__meta"><span x-text="Math.round(day.temp_min)"></span>°</span></div></template></div>'
+			. '<template x-for="alert in alerts" :key="alert.id"><div class="bm-ui__alert" :class="alert.is_urgent ? \'bm-ui__alert--urgent\' : \'\'" role="alert"><strong x-text="alert.title"></strong><p x-text="alert.message"></p></div></template>'
 			. '</div></div>' );
 	}
 
 	private function panel_schedule(): string {
 		return $this->wrap_panel( __('Plan dnia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmSchedule()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
-			. '<div class="bm-ui__header"><h3>' . esc_html__('Plan dnia', 'basemgmt') . '</h3><input class="bm-ui__input bm-ui__input--small" type="date" x-model="selectedDate" @change="loadSchedule()"></div><div class="bm-ui__body">'
-			. '<template x-for="plan in plans" :key="plan.id"><div class="bm-ui__item"><strong x-text="plan.title || \'Plan\'"></strong><template x-for="item in plan.items" :key="item.id"><div class="bm-ui__line"><span x-text="item.time_from"></span> <span x-text="item.title"></span></div></template></div></template>'
+			. '<div class="bm-ui__header"><h3>' . esc_html__('Plan dnia', 'basemgmt') . '</h3><div class="bm-ui__datenav"><button type="button" class="bm-ui__step" aria-label="' . esc_attr__('Poprzedni dzień', 'basemgmt') . '" @click="selectedDate = new Date(new Date(selectedDate).getTime() - 864e5).toISOString().slice(0,10); loadSchedule()">‹</button><input class="bm-ui__input bm-ui__input--small" type="date" x-model="selectedDate" @change="loadSchedule()"><button type="button" class="bm-ui__step" aria-label="' . esc_attr__('Następny dzień', 'basemgmt') . '" @click="selectedDate = new Date(new Date(selectedDate).getTime() + 864e5).toISOString().slice(0,10); loadSchedule()">›</button></div></div><div class="bm-ui__body">'
+			. '<template x-for="plan in plans" :key="plan.id"><div class="bm-ui__item bm-ui__plan"><strong x-text="plan.title || \'Plan\'"></strong><template x-for="item in plan.items" :key="item.id"><div class="bm-ui__line"><span x-text="item.time_from ? item.time_from.slice(0,5) : \'\'"></span><span><strong x-text="item.title"></strong><small class="bm-ui__meta" x-show="item.category_label" x-text="item.category_label"></small></span><span class="bm-ui__prio bm-ui__prio--high" x-show="item.is_mandatory">' . esc_html__('Obowiązkowe', 'basemgmt') . '</span></div></template></div></template>'
 			. '<p class="bm-ui__muted" x-show="!loading && !plans.length">' . esc_html__('Brak planu na wybrany dzień.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
@@ -481,34 +575,46 @@ final class ShortcodeHandler {
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Rezerwacje', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<template x-for="res in resources" :key="res.id"><div class="bm-ui__item"><strong x-text="res.name"></strong><button type="button" class="bm-ui__btn bm-ui__btn--small" @click="openForm(res)">' . esc_html__('Zarezerwuj', 'basemgmt') . '</button></div></template>'
 			. '<template x-if="selectedResource"><div class="bm-ui__item"><p><strong x-text="selectedResource.name"></strong></p><input class="bm-ui__input" type="date" x-model="form.res_date" @change="loadSlots()"><div class="bm-ui__grid"><input class="bm-ui__input" type="time" x-model="form.start_time"><input class="bm-ui__input" type="time" x-model="form.end_time"></div><input class="bm-ui__input" type="text" x-model="form.purpose" placeholder="' . esc_attr__('Cel rezerwacji', 'basemgmt') . '"><p class="bm-ui__error" x-show="formError" x-text="formError"></p><button class="bm-ui__btn" type="button" @click="submitReservation()">' . esc_html__('Wyślij rezerwację', 'basemgmt') . '</button></div></template>'
-			. '<template x-for="r in myReservations" :key="r.id"><div class="bm-ui__line"><span x-text="r.res_date + \' \' + r.start_time + \'-\' + r.end_time"></span><button type="button" class="bm-ui__btn bm-ui__btn--small bm-ui__btn--ghost" x-show="r.status === \'pending\'" @click="cancel(r.id)">' . esc_html__('Anuluj', 'basemgmt') . '</button></div></template>'
+			. '<template x-for="r in myReservations" :key="r.id"><div class="bm-ui__line bm-ui__res"><span x-text="r.res_date + \' \' + r.start_time.slice(0,5) + \'–\' + r.end_time.slice(0,5)"></span><span class="bm-ui__prio" :class="{\'bm-ui__prio--high\': r.status === \'pending\', \'bm-ui__prio--ok\': r.status === \'approved\', \'bm-ui__prio--urgent\': r.status === \'rejected\'}" x-text="r.status_label"></span><button type="button" class="bm-ui__btn bm-ui__btn--small bm-ui__btn--ghost" x-show="r.status === \'pending\'" @click="cancel(r.id)">' . esc_html__('Anuluj', 'basemgmt') . '</button></div></template>'
 			. '</div></div>' );
+	}
+
+	private function meal_card_html(): string {
+		return '<div class="bm-ui__meal"><span class="bm-ui__meal-type" x-text="mealTypeLabel(item.meal_type)"></span>'
+			. '<strong x-text="item.title"></strong>'
+			. '<small class="bm-ui__meta" x-show="item.time_from" x-text="item.time_from ? item.time_from.slice(0,5) : \'\'"></small>'
+			. '<p class="bm-ui__muted" x-show="item.description" x-text="item.description"></p>'
+			. '<div class="bm-ui__chips" x-show="item.allergens"><template x-for="a in (item.allergens || \'\').split(\',\').map(s =&gt; s.trim()).filter(Boolean)" :key="a"><span class="bm-ui__chip" x-text="a"></span></template></div></div>';
 	}
 
 	private function panel_menu_day(): string {
 		return $this->wrap_panel( __('Jadłospis', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmMenu()" x-cloak x-show="$store.bm.authenticated" x-init="init(); setViewMode(\'day\')">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Jadłospis dzienny', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="selectedDate" @change="selectDate(selectedDate)"><template x-for="d in availableDates" :key="d"><option :value="d" x-text="d"></option></template></select>'
-			. '<template x-if="day"><div class="bm-ui__item"><template x-for="item in day.items" :key="item.id"><div class="bm-ui__line"><span x-text="mealTypeLabel(item.meal_type)"></span><strong x-text="item.name"></strong></div></template></div></template>'
+			. '<template x-if="day"><div class="bm-ui__meals"><template x-for="item in day.items" :key="item.id">' . $this->meal_card_html() . '</template></div></template>'
+			. '<p class="bm-ui__muted" x-show="!loading && (!day || !day.items || !day.items.length)">' . esc_html__('Brak jadłospisu na wybrany dzień.', 'basemgmt') . '</p>'
 			. '<p class="bm-ui__error" x-show="error" x-text="error"></p></div></div>' );
 	}
 
 	private function panel_menu_week(): string {
 		return $this->wrap_panel( __('Jadłospis', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmMenu()" x-cloak x-show="$store.bm.authenticated" x-init="init(); setViewMode(\'week\')">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Jadłospis tygodniowy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
-			. '<template x-for="dayItem in weekDays" :key="dayItem.date"><div class="bm-ui__item"><strong x-text="dayItem.date"></strong><template x-for="item in dayItem.items" :key="item.id"><div class="bm-ui__line"><span x-text="mealTypeLabel(item.meal_type)"></span><span x-text="item.name"></span></div></template></div></template>'
+			. '<template x-for="dayItem in weekDays" :key="dayItem.meal_date"><div class="bm-ui__item bm-ui__weekday" :class="dayItem.meal_date === new Date().toISOString().slice(0,10) ? \'is-today\' : \'\'"><strong class="bm-ui__weekday-date" x-text="dayItem.meal_date"></strong><div class="bm-ui__meals"><template x-for="item in dayItem.items" :key="item.id">' . $this->meal_card_html() . '</template></div></div></template>'
 			. '<p class="bm-ui__error" x-show="error" x-text="error"></p></div></div>' );
 	}
 
-	private function panel_conversations(): string {
-		return $this->wrap_panel( __('Wiadomości', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmConversations()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
-			. '<div class="bm-ui__header"><h3>' . esc_html__('Wiadomości', 'basemgmt') . '</h3><button type="button" class="bm-ui__btn bm-ui__btn--small" @click="view=\'new\'">' . esc_html__('Nowy', 'basemgmt') . '</button></div><div class="bm-ui__body">'
-			. '<template x-for="thread in threads" :key="thread.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openThread(thread.id)"><strong x-text="thread.subject"></strong><small x-text="thread.unread_camp ? thread.unread_camp + \' nowe\' : \'\'"></small></button></template>'
+	private function panel_conversations(array $atts = []): string {
+		$detail = $this->nav_url($atts, 'detail_url');
+		$new    = $this->nav_url($atts, 'new_url');
+		return $this->wrap_panel( __('Wiadomości', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmConversations()" x-cloak x-show="$store.bm.authenticated" x-init="init()" @bm-threads-changed.window="loadThreads()">'
+			. '<div class="bm-ui__header"><h3>' . esc_html__('Wiadomości', 'basemgmt') . '</h3><button type="button" class="bm-ui__btn bm-ui__btn--small" @click="bmSelect(\'thread_new\', 0, \'' . $new . '\')">' . esc_html__('Nowy', 'basemgmt') . '</button></div><div class="bm-ui__body">'
+			. '<template x-for="thread in threads" :key="thread.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'thread\', thread.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="thread.subject"></strong><small class="bm-ui__meta" x-text="thread.last_message_at || thread.created_at"></small></span><span class="bm-ui__prio bm-ui__prio--urgent" x-show="thread.unread_camp" x-text="thread.unread_camp + \' nowe\'"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!threads.length">' . esc_html__('Brak wiadomości.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
 	private function panel_conversation_new(): string {
-		return $this->wrap_panel( __('Nowa wiadomość', 'basemgmt'), '<form class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmConversations()" x-cloak x-show="$store.bm.authenticated" x-init="init(); view=\'new\'" @submit.prevent="createThread()">'
+		return $this->wrap_panel( __('Nowa wiadomość', 'basemgmt'), '<form class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmConversations()" x-cloak x-show="$store.bm.authenticated" x-init="init(); view=\'new\'" @bm-select.window="if ($event.detail.kind === \'thread_new\') { $event.detail.handled = true; $el.scrollIntoView({ behavior: \'smooth\', block: \'center\' }); $el.querySelector(\'input\').focus(); }" @submit.prevent="createThread()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Nowy wątek', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<input class="bm-ui__input" type="text" x-model="form.subject" placeholder="' . esc_attr__('Temat', 'basemgmt') . '"><textarea class="bm-ui__input" rows="4" x-model="form.content" placeholder="' . esc_attr__('Treść', 'basemgmt') . '"></textarea><select class="bm-ui__input" x-model="form.priority"><option value="low">' . esc_html__('Niski', 'basemgmt') . '</option><option value="normal">' . esc_html__('Normalny', 'basemgmt') . '</option><option value="high">' . esc_html__('Wysoki', 'basemgmt') . '</option><option value="urgent">' . esc_html__('Pilny', 'basemgmt') . '</option></select>'
 			. '<p class="bm-ui__success" x-show="success" x-text="success"></p><p class="bm-ui__error" x-show="error" x-text="error"></p>'
@@ -516,58 +622,70 @@ final class ShortcodeHandler {
 	}
 
 	private function panel_conversation_thread(): string {
-		return $this->wrap_panel( __('Wątek wiadomości', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmConversations()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+		return $this->wrap_panel( __('Wątek wiadomości', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmConversations()" x-cloak x-show="$store.bm.authenticated" x-init="init(); bmSelected(\'thread\') && openThread(bmSelected(\'thread\'))" @bm-select.window="if ($event.detail.kind === \'thread\') { $event.detail.handled = true; openThread($event.detail.id); }">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Widok wątku', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!currentThread">' . esc_html__('Wybierz wątek z listy wiadomości.', 'basemgmt') . '</p>'
-			. '<template x-if="currentThread"><div><h4 x-text="currentThread.subject"></h4><template x-for="m in messages" :key="m.id"><div class="bm-ui__item"><strong x-text="m.author_type"></strong><div x-text="m.content"></div></div></template><textarea class="bm-ui__input" rows="3" x-model="replyContent"></textarea><button class="bm-ui__btn" type="button" @click="sendReply()">' . esc_html__('Odpowiedz', 'basemgmt') . '</button></div></template>'
+			. '<template x-if="currentThread"><div><h4 x-text="currentThread.subject"></h4><div class="bm-ui__chat"><template x-for="m in messages" :key="m.id"><div class="bm-ui__bubble" :class="m.author_type === \'staff\' ? \'bm-ui__bubble--me\' : (m.is_system ? \'bm-ui__bubble--sys\' : \'\')"><small class="bm-ui__meta" x-text="(m.author_type === \'staff\' ? \'Ty\' : \'Administracja\') + \' · \' + m.created_at"></small><div x-text="m.content"></div></div></template></div><textarea class="bm-ui__input" rows="3" x-model="replyContent"></textarea><button class="bm-ui__btn" type="button" @click="sendReply()">' . esc_html__('Odpowiedz', 'basemgmt') . '</button></div></template>'
 			. '</div></div>' );
 	}
 
-	private function panel_help_list(): string {
+	private function panel_help_list(array $atts = []): string {
+		$detail = $this->nav_url($atts, 'detail_url');
 		return $this->wrap_panel( __('Pomoc', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmHelp()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Baza pomocy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<div class="bm-ui__grid"><input class="bm-ui__input" type="text" x-model="search" placeholder="' . esc_attr__('Szukaj…', 'basemgmt') . '"><button type="button" class="bm-ui__btn bm-ui__btn--small" @click="applyFilters()">' . esc_html__('Filtruj', 'basemgmt') . '</button></div>'
-			. '<template x-for="article in articles" :key="article.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openArticle(article.id)"><strong x-text="article.title"></strong></button></template>'
+			. '<template x-for="article in articles" :key="article.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'article\', article.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="article.title"></strong><small class="bm-ui__meta" x-show="article.excerpt" x-text="article.excerpt"></small></span><span class="bm-ui__prio bm-ui__prio--normal" x-show="article.category" x-text="article.category"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!articles.length">' . esc_html__('Brak artykułów spełniających kryteria.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
 	private function panel_help_article(): string {
-		return $this->wrap_panel( __('Artykuł pomocy', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmHelp()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+		return $this->wrap_panel( __('Artykuł pomocy', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmHelp()" x-cloak x-show="$store.bm.authenticated" x-init="init(); bmSelected(\'article\') && openArticle(bmSelected(\'article\'))" @bm-select.window="if ($event.detail.kind === \'article\') { $event.detail.handled = true; openArticle($event.detail.id); }">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Artykuł pomocy', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!current">' . esc_html__('Wybierz artykuł na liście pomocy.', 'basemgmt') . '</p>'
-			. '<template x-if="current"><div><h4 x-text="current.title"></h4><div x-html="current.content"></div></div></template>'
+			. '<template x-if="current"><div><h4 x-text="current.title"></h4><div class="bm-ui__prose" x-html="current.content"></div></div></template>'
 			. '</div></div>' );
 	}
 
-	private function panel_forms_list(): string {
+	private function panel_forms_list(array $atts = []): string {
+		$detail = $this->nav_url($atts, 'detail_url');
 		return $this->wrap_panel( __('Formularze', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmForms()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Formularze', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="filterCategory"><option value="">' . esc_html__('Wszystkie kategorie', 'basemgmt') . '</option><template x-for="c in categories" :key="c"><option :value="c" x-text="c"></option></template></select>'
-			. '<template x-for="formItem in filtered" :key="formItem.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openForm(formItem.id)"><strong x-text="formItem.title"></strong></button></template>'
+			. '<template x-for="formItem in filtered" :key="formItem.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'form\', formItem.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="formItem.title"></strong><small class="bm-ui__meta" x-show="formItem.description" x-text="formItem.description"></small></span><span class="bm-ui__prio bm-ui__prio--normal" x-show="formItem.category" x-text="formItem.category"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!filtered.length">' . esc_html__('Brak dostępnych formularzy.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
 	private function panel_form(): string {
-		return $this->wrap_panel( __('Wypełnianie formularza', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmForms()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+		return $this->wrap_panel( __('Wypełnianie formularza', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--form-card" x-data="bmForms()" x-cloak x-show="$store.bm.authenticated" x-init="init(); bmSelected(\'form\') && openForm(bmSelected(\'form\'))" @bm-select.window="if ($event.detail.kind === \'form\') { $event.detail.handled = true; openForm($event.detail.id); }">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Wypełnij formularz', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!currentForm">' . esc_html__('Wybierz formularz z listy formularzy.', 'basemgmt') . '</p>'
-			. '<template x-if="currentForm"><div><h4 x-text="currentForm.title"></h4><template x-for="f in fields" :key="f.id"><div><label class="bm-ui__label" x-text="f.label"></label><input class="bm-ui__input" type="text" x-model="formValues[f.field_key]"><small class="bm-ui__error" x-text="fieldError(f.field_key)"></small></div></template><p class="bm-ui__error" x-show="error" x-text="error"></p><button class="bm-ui__btn" type="button" @click="submit()" :disabled="submitting">' . esc_html__('Wyślij', 'basemgmt') . '</button><p class="bm-ui__success" x-show="submitted">' . esc_html__('Formularz wysłany.', 'basemgmt') . '</p></div></template>'
+			. '<template x-if="currentForm"><div><h4 x-text="currentForm.title"></h4><template x-for="f in fields" :key="f.id"><div class="bm-ui__field"><label class="bm-ui__label"><span x-text="f.label"></span><span class="bm-ui__req" x-show="f.is_required" aria-hidden="true"> *</span></label>'
+				. '<template x-if="f.type === \'textarea\'"><textarea class="bm-ui__input" rows="3" x-model="formValues[f.field_key]" :placeholder="f.placeholder || \'\'"></textarea></template>'
+				. '<template x-if="f.type === \'select\'"><select class="bm-ui__input" x-model="formValues[f.field_key]"><option value="">—</option><template x-for="o in (f.options || [])" :key="typeof o === \'object\' ? o.value : o"><option :value="typeof o === \'object\' ? o.value : o" x-text="typeof o === \'object\' ? (o.label || o.value) : o"></option></template></select></template>'
+				. '<template x-if="f.type === \'radio\'"><div class="bm-ui__choices"><template x-for="o in (f.options || [])" :key="typeof o === \'object\' ? o.value : o"><label class="bm-ui__choice"><input type="radio" :name="\'bm-f-\' + f.field_key" :value="typeof o === \'object\' ? o.value : o" x-model="formValues[f.field_key]"><span x-text="typeof o === \'object\' ? (o.label || o.value) : o"></span></label></template></div></template>'
+				. '<template x-if="f.type === \'checkbox\'"><div class="bm-ui__choices"><template x-for="o in (f.options || [])" :key="typeof o === \'object\' ? o.value : o"><label class="bm-ui__choice"><input type="checkbox" :value="typeof o === \'object\' ? o.value : o" x-model="formValues[f.field_key]"><span x-text="typeof o === \'object\' ? (o.label || o.value) : o"></span></label></template></div></template>'
+				. '<template x-if="!f.type || [\'text\',\'number\',\'email\',\'tel\',\'date\'].includes(f.type)"><input class="bm-ui__input" :type="f.type || \'text\'" x-model="formValues[f.field_key]" :placeholder="f.placeholder || \'\'"></template>'
+				. '<small class="bm-ui__hint" x-show="f.help_text" x-text="f.help_text"></small><small class="bm-ui__error" x-show="fieldError(f.field_key)" x-text="fieldError(f.field_key)"></small></div></template><p class="bm-ui__error" x-show="error" x-text="error"></p><button class="bm-ui__btn" type="button" @click="submit()" :disabled="submitting">' . esc_html__('Wyślij', 'basemgmt') . '</button><p class="bm-ui__success" x-show="submitted">' . esc_html__('Formularz wysłany.', 'basemgmt') . '</p></div></template>'
 			. '</div></div>' );
 	}
 
-	private function panel_submissions_list(): string {
-		return $this->wrap_panel( __('Moje zgłoszenia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmSubmissions()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+	private function panel_submissions_list(array $atts = []): string {
+		$detail = $this->nav_url($atts, 'detail_url');
+		return $this->wrap_panel( __('Moje zgłoszenia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--list-card" x-data="bmSubmissions()" x-cloak x-show="$store.bm.authenticated" x-init="init()" @bm-submissions-changed.window="init()">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Moje zgłoszenia', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<select class="bm-ui__input" x-model="filterStatus" @change="applyFilter()"><option value="">' . esc_html__('Wszystkie statusy', 'basemgmt') . '</option><option value="new">' . esc_html__('Nowe', 'basemgmt') . '</option><option value="in_progress">' . esc_html__('W trakcie', 'basemgmt') . '</option><option value="waiting">' . esc_html__('Oczekuje', 'basemgmt') . '</option><option value="closed">' . esc_html__('Zamknięte', 'basemgmt') . '</option><option value="cancelled">' . esc_html__('Anulowane', 'basemgmt') . '</option></select>'
-			. '<template x-for="s in submissions" :key="s.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="openSubmission(s.id)"><strong x-text="s.form_title || s.category"></strong><small x-text="statusLabel(s.status)"></small></button></template>'
+			. '<template x-for="s in submissions" :key="s.id"><button type="button" class="bm-ui__item bm-ui__item--button" @click="bmSelect(\'submission\', s.id, \'' . $detail . '\')"><span class="bm-ui__item-main"><strong x-text="s.form_title || s.category"></strong><small class="bm-ui__meta" x-show="s.created_at" x-text="s.created_at"></small></span><span :class="statusClass(s.status)" x-text="statusLabel(s.status)"></span></button></template>'
+			. '<p class="bm-ui__muted" x-show="!submissions.length">' . esc_html__('Brak wysłanych zgłoszeń.', 'basemgmt') . '</p>'
 			. '</div></div>' );
 	}
 
 	private function panel_submission(): string {
-		return $this->wrap_panel( __('Szczegóły zgłoszenia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmSubmissions()" x-cloak x-show="$store.bm.authenticated" x-init="init()">'
+		return $this->wrap_panel( __('Szczegóły zgłoszenia', 'basemgmt'), '<div class="bm-ui bm-ui--card bm-ui--detail-card" x-data="bmSubmissions()" x-cloak x-show="$store.bm.authenticated" x-init="init(); bmSelected(\'submission\') && openSubmission(bmSelected(\'submission\'))" @bm-select.window="if ($event.detail.kind === \'submission\') { $event.detail.handled = true; openSubmission($event.detail.id); }">'
 			. '<div class="bm-ui__header"><h3>' . esc_html__('Szczegóły zgłoszenia', 'basemgmt') . '</h3></div><div class="bm-ui__body">'
 			. '<p class="bm-ui__muted" x-show="!current">' . esc_html__('Wybierz zgłoszenie z listy.', 'basemgmt') . '</p>'
-			. '<template x-if="current"><div><p><strong>' . esc_html__('Status:', 'basemgmt') . '</strong> <span x-text="statusLabel(current.submission.status)"></span></p><p><strong>' . esc_html__('Priorytet:', 'basemgmt') . '</strong> <span x-text="priorityLabel(current.submission.priority)"></span></p><pre class="bm-ui__json" x-text="JSON.stringify(current.submission_data, null, 2)"></pre></div></template>'
+			. '<template x-if="current"><div><p><strong>' . esc_html__('Status:', 'basemgmt') . '</strong> <span x-text="statusLabel(current.submission.status)"></span></p><p><strong>' . esc_html__('Priorytet:', 'basemgmt') . '</strong> <span x-text="priorityLabel(current.submission.priority)"></span></p><dl class="bm-ui__kv"><template x-for="(v, k) in current.submission_data" :key="k"><div><dt x-text="k"></dt><dd x-text="Array.isArray(v) ? v.join(\', \') : v"></dd></div></template></dl></div></template>'
 			. '</div></div>' );
 	}
 
@@ -586,7 +704,7 @@ final class ShortcodeHandler {
 				. '<template x-for="doc in documents" :key="doc.id">'
 				.   '<div class="bm-ui__item">'
 				.     '<span x-text="docIcon(doc.document_type)" aria-hidden="true"></span>'
-				.     '<div>'
+				.     '<div class="bm-ui__item-main">'
 				.       '<strong x-text="doc.title"></strong>'
 				.       '<p class="bm-ui__muted" x-show="doc.description" x-text="doc.description"></p>'
 				.     '</div>'
@@ -648,7 +766,7 @@ final class ShortcodeHandler {
 				.       '<span class="bm-ui__badge" :class="statusClass(dmg.status)" x-text="statusLabel(dmg.status)"></span>'
 				.     '</div>'
 				.     '<p class="bm-ui__muted" x-show="dmg.description" x-text="dmg.description"></p>'
-				.     '<small class="bm-ui__muted" x-show="dmg.cost > 0" x-text="\'Koszt: \' + dmg.cost + \' PLN\'"></small>'
+				.     '<small class="bm-ui__muted" x-show="dmg.cost &gt; 0" x-text="\'Koszt: \' + dmg.cost + \' PLN\'"></small>'
 				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !damages.length">' . esc_html__('Brak zgłoszonych szkód.', 'basemgmt') . '</p>'
@@ -665,15 +783,16 @@ final class ShortcodeHandler {
 				. '<p class="bm-ui__error" x-show="error" x-text="error"></p>'
 				. '<p class="bm-ui__muted" x-show="loading">' . esc_html__('Ładowanie…', 'basemgmt') . '</p>'
 				// Edit form
-				. '<div x-show="editing" class="bm-ui__stack">'
+				. '<template x-if="editing"><div class="bm-ui__stack">'
 				.   '<input class="bm-ui__input" type="date" x-model="editing.declaration_date">'
 				.   '<input class="bm-ui__input" type="number" min="0" x-model.number="editing.declared_persons" placeholder="' . esc_attr__('Liczba osób', 'basemgmt') . '">'
 				.   '<input class="bm-ui__input" type="time" x-model="editing.arrival_time" placeholder="' . esc_attr__('Godzina przyjazdu', 'basemgmt') . '">'
 				.   '<input class="bm-ui__input" type="time" x-model="editing.departure_time" placeholder="' . esc_attr__('Godzina wyjazdu', 'basemgmt') . '">'
 				.   '<div class="bm-ui__actions">'
 				.     '<button class="bm-ui__btn" type="button" @click="saveDay()" :disabled="saving" x-text="saving ? \'Zapisywanie\u2026\' : \'Zapisz\'"></button>'
+				.     '<button class="bm-ui__btn bm-ui__btn--ghost" type="button" @click="cancelEdit()">' . esc_html__('Anuluj', 'basemgmt') . '</button>'
 				.   '</div>'
-				. '</div>'
+				. '</div></template>'
 				// Days list
 				. '<template x-for="day in days" :key="day.declaration_date">'
 				.   '<div class="bm-ui__item">'
@@ -709,6 +828,7 @@ final class ShortcodeHandler {
 				.       '<a class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" :href="doc.file_url" target="_blank" rel="noopener noreferrer" x-show="doc.file_url">' . esc_html__('Pobierz', 'basemgmt') . '</a>'
 				.       '<button class="bm-ui__btn bm-ui__btn--small" @click="approve(doc.id)" :disabled="approving === doc.id" x-show="!doc.camp_approved_at" x-text="approving === doc.id ? \'Zatwierdzanie\u2026\' : \'Zatwierdź\'"></button>'
 				.   '</div>'
+				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !docs.length && !error">' . esc_html__('Brak dokumentów deklaracji.', 'basemgmt') . '</p>'
 				. '</div></div>'
@@ -742,8 +862,9 @@ final class ShortcodeHandler {
 				.       '<strong x-text="item.name"></strong>'
 				.       '<span class="bm-ui__muted" x-show="item.equipment_type" x-text="item.equipment_type"></span>'
 				.     '</div>'
-				.     '<button class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="registerReturn(item.id)" x-show="item.issued_qty > (item.returned_qty ?? 0)">' . esc_html__('Zwrot', 'basemgmt') . '</button>'
-				.     '<small class="bm-ui__muted" x-text="\'Wydano: \' + item.issued_qty + \' szt.\'"></small>'
+				.     '<button class="bm-ui__btn bm-ui__btn--ghost bm-ui__btn--small" @click="registerReturn(item.id)" x-show="item.issued_qty &gt; (item.returned_qty ?? 0)">' . esc_html__('Zwrot', 'basemgmt') . '</button>'
+				.     '<small class="bm-ui__muted" x-text="\'Wydano: \' + item.issued_qty + \' szt.\' + ((item.returned_qty ?? 0) &gt; 0 ? \' · Zwrócono: \' + item.returned_qty : \'\')"></small>'
+				.   '</div>'
 				. '</template>'
 				. '<p class="bm-ui__muted" x-show="!loading && !items.length">' . esc_html__('Brak zarejestrowanego sprzętu.', 'basemgmt') . '</p>'
 				. '</div></div>'
@@ -754,6 +875,16 @@ final class ShortcodeHandler {
 	 * Wraps shortcode content in the shared outer panel container.
 	 * Pass an empty section title to suppress the title row entirely.
 	 */
+	/** Validated URL from a shortcode attribute, escaped for a JS string inside an HTML attribute. */
+	private function nav_url(array $atts, string $key): string {
+		$raw = trim((string) ($atts[$key] ?? ''));
+		if ($raw === '') {
+			return '';
+		}
+		$url = str_starts_with($raw, '/') && ! str_starts_with($raw, '//') ? home_url($raw) : $raw;
+		return esc_js(esc_url_raw($url, ['http', 'https']));
+	}
+
 	private function wrap_panel( string $section_title, string $content, string $extra_classes = '' ): string {
 		// Section titles are only rendered for authenticated-only panels.
 		$title_markup = $section_title !== ''

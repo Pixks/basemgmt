@@ -10,6 +10,7 @@ final class PanelStyleSettings {
 
 	/** Allowed font-family values (index = stored value, value = CSS string). */
 	public const FONT_FAMILIES = [
+		'stitch'     => '"Instrument Sans", "Wix Madefor Display", system-ui, -apple-system, sans-serif',
 		'lato'       => 'Lato, "Open Sans", system-ui, sans-serif',
 		'open-sans'  => '"Open Sans", Lato, system-ui, sans-serif',
 		'roboto'     => 'Roboto, "Open Sans", system-ui, sans-serif',
@@ -29,6 +30,25 @@ final class PanelStyleSettings {
 	/** @return array<string,array<string,string>> */
 	public static function presets(): array {
 		return [
+			'zhp-stitch' => [
+				'label'           => __('ZHP Panel Kadry (domyślny)', 'basemgmt'),
+				'primary_color'   => '#527516',
+				'primary_hover'   => '#466310',
+				'surface_color'   => '#FFFFFF',
+				'border_color'    => '#CFD3D7',
+				'background'      => '#F6F7F5',
+				'text_color'      => '#4F544D',
+				'heading_color'   => '#111410',
+				'btn_text_color'  => '#FFFFFF',
+				'badge_color'     => '#B5CC2B',
+				'badge_text_color'=> '#1F2A05',
+				'link_color'      => '#527516',
+				'radius'          => '12',
+				'btn_radius'      => '8',
+				'shadow'          => 'sm',
+				'font_family'     => 'stitch',
+				'header_gradient' => '0',
+			],
 			'zhp-modern' => [
 				'label'           => __('ZHP nowoczesny', 'basemgmt'),
 				'primary_color'   => '#6EA82E',
@@ -111,9 +131,9 @@ final class PanelStyleSettings {
 	/** @return array<string,string> */
 	public static function get_settings(): array {
 		$presets = self::presets();
-		$preset  = sanitize_key((string) get_option('bm_ui_style_preset', 'zhp-modern'));
+		$preset  = sanitize_key((string) get_option('bm_ui_style_preset', 'zhp-stitch'));
 		if ( ! isset($presets[$preset]) ) {
-			$preset = 'zhp-modern';
+			$preset = 'zhp-stitch';
 		}
 
 		$base = $presets[$preset];
@@ -148,7 +168,7 @@ final class PanelStyleSettings {
 
 		$preset = sanitize_key((string) ($input['bm_ui_style_preset'] ?? $current['preset']));
 		if ( ! isset($presets[$preset]) ) {
-			$preset = 'zhp-modern';
+			$preset = 'zhp-stitch';
 		}
 
 		$set_color = static function (string $key, string $fallback) use ($input): string {
@@ -276,6 +296,9 @@ final class PanelStyleSettings {
 		$val = (int) get_option($key, $fallback);
 		return max(0, min(999, $val));
 	}
+
+	/** Google Fonts stylesheet for the default (Stitch) font stack. */
+	public const STITCH_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&family=Wix+Madefor+Display:wght@500;600;700&display=swap';
 
 	/** Returns the stored custom font URL, or empty string if none set. */
 	public static function get_custom_font_url(): string {

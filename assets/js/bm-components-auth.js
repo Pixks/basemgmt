@@ -59,9 +59,12 @@ window.bmLogin = function () {
 						const target = new URL(redirectUrl, window.location.origin);
 						if ((target.protocol === 'http:' || target.protocol === 'https:') && target.origin === window.location.origin) {
 							window.location.href = target.href;
+							return;
 						}
 					} catch (e) {}
 				}
+				// Pozostałe panele na stronie pobrały dane jako niezalogowane – odśwież je.
+				window.location.reload();
 			} else {
 				this.error = data.message || 'Nieprawidłowe dane logowania.';
 				this.code  = '';

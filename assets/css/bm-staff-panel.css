@@ -1,0 +1,1043 @@
+/*
+ * BaseMgmt – panel kadry obozu (frontend only).
+ * Styl "ZHP Panel Kadry Obozu". Ładowany wyłącznie na froncie, po bm-shortcodes.css.
+ * Wszystkie kolory/promienie/cienie/fonty pochodzą ze zmiennych --bm-* ustawianych
+ * w panelu administratora (Ustawienia → Wygląd paneli).
+ */
+
+.bm-ui.bm-ui--panel {
+	--bm-tint:      color-mix(in srgb, var(--bm-primary) 12%, #fff);
+	--bm-tint-line: color-mix(in srgb, var(--bm-primary) 28%, var(--bm-border));
+	--bm-soft:      color-mix(in srgb, var(--bm-bg) 70%, #fff);
+	--bm-mono:      "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--bm-warn:      #9a5b00;
+	--bm-warn-bg:   #fef3d1;
+	--bm-err:       #e30613;
+	--bm-err-bg:    #fde8e9;
+	--bm-info:      #0083ac;
+	--bm-info-bg:   #e3f4fc;
+	--bm-ok:        #2e7d32;
+	--bm-ok-bg:     #e6f4e7;
+	--bm-navy:      #252e78;
+	--bm-navy-bg:   #e8eaf6;
+	font-family: var(--bm-font);
+	color: var(--bm-text);
+	line-height: 1.5;
+}
+
+/* ── Karta: biały nagłówek z linią zamiast kolorowego paska ─────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__header {
+	background: var(--bm-surface) !important;
+	color: var(--bm-heading) !important;
+	border-bottom: 1px solid var(--bm-border) !important;
+	padding: 14px 20px !important;
+	min-height: 52px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__header h3 {
+	font-size: 1.05rem !important;
+	font-weight: 700 !important;
+	color: var(--bm-heading) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__header h3::before {
+	content: "";
+	display: inline-block;
+	width: 4px;
+	height: 1em;
+	margin-right: 10px;
+	border-radius: 2px;
+	background: var(--bm-primary);
+	vertical-align: -.12em;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__header > span,
+.bm-ui.bm-ui--panel .bm-ui__header > div,
+.bm-ui.bm-ui--panel .bm-ui__header small {
+	color: var(--bm-text) !important;
+	font-size: .85rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__body {
+	padding: 20px !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__section-title {
+	font-size: 1.15rem;
+	letter-spacing: 0;
+	color: var(--bm-heading);
+}
+
+/* Alpine x-show ustawia inline display:none; bazowe reguły !important na przyciskach by to nadpisywały. */
+.bm-ui.bm-ui--panel [style*="display: none"] {
+	display: none !important;
+}
+
+/* ── Przyciski: główny (wypełniony) / ghost (obrys) / mały ──────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__btn {
+	min-height: 44px;
+	padding: 10px 20px !important;
+	border-radius: var(--bm-radius-pill) !important;
+	font-size: .92rem !important;
+	letter-spacing: 0 !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__btn:hover {
+	background: var(--bm-primary-hover) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__btn--ghost,
+.bm-ui.bm-ui--panel .bm-ui__btn--light {
+	background: var(--bm-surface) !important;
+	color: var(--bm-primary-hover) !important;
+	border: 1px solid var(--bm-primary) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__btn--ghost:hover,
+.bm-ui.bm-ui--panel .bm-ui__btn--light:hover {
+	background: var(--bm-tint) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__btn--small {
+	min-height: 36px;
+	padding: 6px 14px !important;
+	font-size: .84rem !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__btn:focus-visible,
+.bm-ui.bm-ui--panel .bm-ui__item--button:focus-visible {
+	outline: 2px solid var(--bm-primary) !important;
+	outline-offset: 2px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__btn[disabled] {
+	opacity: .5;
+	cursor: not-allowed !important;
+}
+
+/* ── Pola formularzy ─────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__input {
+	min-height: 44px !important;
+	border-radius: var(--bm-radius-pill) !important;
+	border-color: var(--bm-border) !important;
+}
+
+.bm-ui.bm-ui--panel textarea.bm-ui__input {
+	min-height: 96px !important;
+	border-radius: 12px !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__label {
+	font-size: .85rem;
+	font-weight: 600;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__hint,
+.bm-ui.bm-ui--panel .bm-ui__muted {
+	color: color-mix(in srgb, var(--bm-text) 70%, #fff);
+	font-size: .85rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__error {
+	background: var(--bm-err-bg);
+	color: var(--bm-err) !important;
+	border: 1px solid color-mix(in srgb, var(--bm-err) 30%, #fff);
+	border-radius: var(--bm-radius-sm);
+	padding: 10px 14px;
+	font-size: .9rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__success {
+	background: var(--bm-ok-bg);
+	color: var(--bm-ok) !important;
+	border: 1px solid color-mix(in srgb, var(--bm-ok) 30%, #fff);
+	border-radius: var(--bm-radius-sm);
+	padding: 10px 14px;
+	font-size: .9rem;
+}
+
+/* ── Wiersze list (ogłoszenia, dokumenty, rezerwacje, szkody …) ────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__item {
+	background: var(--bm-soft) !important;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	padding: 14px 16px !important;
+	margin-bottom: 10px;
+	box-shadow: none !important;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 14px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__item:last-child {
+	margin-bottom: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__item strong {
+	color: var(--bm-heading);
+	font-weight: 600;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__item-main {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__item--button {
+	flex-direction: row !important;
+	width: 100%;
+	text-align: left;
+	cursor: pointer;
+	transition: border-color .15s, background .15s;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__item--button:hover {
+	border-color: var(--bm-primary);
+	background: var(--bm-tint) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__item--urgent {
+	background: var(--bm-err-bg) !important;
+	border-color: color-mix(in srgb, var(--bm-err) 35%, #fff);
+	border-left: 4px solid var(--bm-err);
+}
+
+/* Wiersz w harmonogramie / jadłospisie: kolumna czasu / posiłku */
+.bm-ui.bm-ui--panel .bm-ui__line {
+	display: flex;
+	align-items: baseline;
+	gap: 14px;
+	width: 100%;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--bm-border);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__line:last-child {
+	border-bottom: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__line > span:first-child {
+	flex: 0 0 auto;
+	min-width: 64px;
+	font-family: var(--bm-mono);
+	font-size: .85rem;
+	font-weight: 600;
+	color: var(--bm-primary-hover);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__line > strong,
+.bm-ui.bm-ui--panel .bm-ui__line > span + span {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* Liczby, daty i kody – Source Code Pro */
+.bm-ui.bm-ui--panel .bm-ui__camp-stat-value,
+.bm-ui.bm-ui--panel .bm-ui__camp-dates,
+.bm-ui.bm-ui--panel input[type="number"].bm-ui__input,
+.bm-ui.bm-ui--panel input[type="date"].bm-ui__input,
+.bm-ui.bm-ui--panel input[type="time"].bm-ui__input {
+	font-family: var(--bm-mono) !important;
+}
+
+/* ── Plakietki / statusy ──────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__badge,
+.bm-ui.bm-ui--panel .bm-ui--badge,
+.bm-ui.bm-ui--panel .bm-ui__tag,
+.bm-ui.bm-ui--panel [class*="zhp-badge-"],
+.bm-ui.bm-ui--panel [class*="bm-status-"] {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: .75rem;
+	font-weight: 600;
+	line-height: 1.6;
+	background: var(--bm-navy-bg);
+	color: var(--bm-navy);
+	white-space: nowrap;
+}
+
+.bm-ui.bm-ui--panel .zhp-badge-green,
+.bm-ui.bm-ui--panel .bm-status-closed,
+.bm-ui.bm-ui--panel .bm-status-new {
+	background: var(--bm-ok-bg);
+	color: var(--bm-ok);
+}
+
+.bm-ui.bm-ui--panel .zhp-badge-gold,
+.bm-ui.bm-ui--panel .bm-status-wait,
+.bm-ui.bm-ui--panel .bm-status-inprog {
+	background: var(--bm-warn-bg);
+	color: var(--bm-warn);
+}
+
+.bm-ui.bm-ui--panel .zhp-badge-blue {
+	background: var(--bm-info-bg);
+	color: var(--bm-info);
+}
+
+.bm-ui.bm-ui--panel .zhp-badge-gray,
+.bm-ui.bm-ui--panel .bm-status-cancelled,
+.bm-ui.bm-ui--panel .bm-status-default {
+	background: #eceff1;
+	color: #546e7a;
+}
+
+.bm-ui.bm-ui--panel .zhp-badge-red {
+	background: var(--bm-err-bg);
+	color: var(--bm-err);
+}
+
+/* ── Nagłówek obozu ───────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__camp-info {
+	background: transparent !important;
+	color: var(--bm-text);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-ico {
+	color: var(--bm-primary) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-guest,
+.bm-ui.bm-ui--panel .bm-ui__camp-date-row dt {
+	color: var(--bm-text) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-date-row dd {
+	color: var(--bm-heading) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-body {
+	background: var(--bm-surface);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-eyebrow {
+	font-size: .8rem;
+	font-weight: 600;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	color: var(--bm-primary-hover);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-name {
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	font-weight: 700;
+	color: var(--bm-heading);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-dates,
+.bm-ui.bm-ui--panel .bm-ui__camp-date-row {
+	font-size: .92rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-nights {
+	display: inline-flex;
+	padding: 2px 12px;
+	border-radius: 999px;
+	background: var(--bm-tint);
+	color: var(--bm-primary-hover);
+	font-weight: 600;
+}
+
+/* Baner statusu meldunku */
+.bm-ui.bm-ui--panel .bm-ui__camp-checkin-block {
+	border-radius: var(--bm-radius-sm);
+	border: 1px solid var(--bm-border);
+	background: var(--bm-soft);
+	box-shadow: none;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-checkin-block--required {
+	background: var(--bm-warn-bg);
+	border-color: color-mix(in srgb, var(--bm-warn) 35%, #fff);
+	color: var(--bm-warn);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-checkin-block--completed {
+	background: var(--bm-ok-bg);
+	border-color: color-mix(in srgb, var(--bm-ok) 35%, #fff);
+	color: var(--bm-ok);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-checkin-block--unavailable {
+	background: var(--bm-info-bg);
+	border-color: color-mix(in srgb, var(--bm-info) 35%, #fff);
+	color: var(--bm-info);
+}
+
+/* Kafelki statystyk – ostatni wyróżniony */
+.bm-ui.bm-ui--panel .bm-ui__camp-stats {
+	gap: 12px;
+	padding: 16px 20px 20px;
+	border-top: 1px solid var(--bm-border);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-stat {
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+	padding: 14px 10px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-stat:last-child {
+	border: 1px solid var(--bm-primary);
+	background: var(--bm-tint);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-stat-value {
+	font-weight: 700;
+	color: var(--bm-heading);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__camp-stat:last-child .bm-ui__camp-stat-value {
+	color: var(--bm-primary-hover);
+}
+
+/* ── Siatki i akcje ───────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__grid {
+	gap: 12px 16px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__stack > * + * {
+	margin-top: 12px;
+}
+
+/* ── Odnośniki ────────────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel a {
+	text-underline-offset: 2px;
+}
+
+/* ── Priorytety / statusy (plakietki) ───────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__prio {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: .75rem;
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+	background: #eceff1;
+	color: #546e7a;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prio--normal { background: var(--bm-navy-bg); color: var(--bm-navy); }
+.bm-ui.bm-ui--panel .bm-ui__prio--high   { background: var(--bm-warn-bg); color: var(--bm-warn); }
+.bm-ui.bm-ui--panel .bm-ui__prio--urgent { background: var(--bm-err-bg); color: var(--bm-err); }
+.bm-ui.bm-ui--panel .bm-ui__prio--ok     { background: var(--bm-ok-bg); color: var(--bm-ok); }
+
+.bm-ui.bm-ui--panel .bm-ui__meta {
+	display: block;
+	font-size: .8rem;
+	color: color-mix(in srgb, var(--bm-text) 65%, #fff);
+}
+
+/* ── Ogłoszenia ───────────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__ann {
+	display: block;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__ann-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 6px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__ann-title {
+	font-size: 1rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__ann-body {
+	margin-top: 6px;
+	max-height: 4.5em;
+	overflow: hidden;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__ann-body.is-open {
+	max-height: none;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__more {
+	margin-top: 8px;
+	padding: 4px 0;
+	min-height: 32px;
+	border: 0 !important;
+	background: none !important;
+	color: var(--bm-link) !important;
+	font-weight: 600;
+	font-size: .88rem;
+	cursor: pointer;
+}
+
+/* ── Meldunek dzienny: steppery ───────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__steppers {
+	display: grid;
+	gap: 12px;
+	margin-bottom: 14px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__stepper {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 14px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__stepper-label {
+	font-weight: 600;
+	color: var(--bm-heading);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__stepper-ctl {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__stepper-ctl .bm-ui__input {
+	width: 72px !important;
+	margin: 0 !important;
+	text-align: center;
+	-moz-appearance: textfield;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__step {
+	width: 44px;
+	height: 44px;
+	min-width: 44px;
+	padding: 0 !important;
+	border: 1px solid var(--bm-primary) !important;
+	border-radius: 50% !important;
+	background: var(--bm-surface) !important;
+	color: var(--bm-primary-hover) !important;
+	font-size: 1.3rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__step:hover {
+	background: var(--bm-tint) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__total {
+	font-size: 1rem;
+	text-align: right;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__total strong {
+	font-family: var(--bm-mono);
+	font-size: 1.3rem;
+	color: var(--bm-primary-hover);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__history {
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--bm-border);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__history h4 {
+	font-size: .9rem;
+}
+
+/* ── Pogoda ───────────────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__wx-now {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin-bottom: 16px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__wx-icon {
+	font-size: 3rem;
+	line-height: 1;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__wx-temp {
+	font-size: 2.6rem;
+	font-weight: 700;
+	line-height: 1;
+	color: var(--bm-heading);
+	font-family: var(--bm-mono);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__wx-label {
+	font-weight: 600;
+	margin-top: 2px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__wx-forecast {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+	gap: 10px;
+	margin-bottom: 14px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__wx-day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 10px 6px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+	font-family: var(--bm-mono);
+	font-size: .85rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__wx-day .bm-ui__wx-icon {
+	font-size: 1.6rem;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__alert {
+	padding: 12px 14px;
+	margin-top: 10px;
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-warn-bg);
+	border: 1px solid color-mix(in srgb, var(--bm-warn) 35%, #fff);
+	color: var(--bm-warn);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__alert--urgent {
+	background: var(--bm-err-bg);
+	border-color: color-mix(in srgb, var(--bm-err) 35%, #fff);
+	color: var(--bm-err);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__alert p {
+	margin: 4px 0 0;
+	color: inherit;
+}
+
+/* ── Plan dnia / rezerwacje ───────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__datenav {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__datenav .bm-ui__input {
+	margin: 0 !important;
+	width: auto !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__plan {
+	display: block;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__line > span:nth-child(2) {
+	flex: 1 1 auto;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__res {
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__res > span:first-child {
+	min-width: 0;
+}
+
+/* ── Jadłospis ────────────────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__meals {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 12px;
+	width: 100%;
+	margin: 12px 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__meal {
+	padding: 14px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-surface);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__meal-type {
+	display: block;
+	margin-bottom: 4px;
+	font-size: .75rem;
+	font-weight: 700;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	color: var(--bm-primary-hover);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__chip {
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: var(--bm-warn-bg);
+	color: var(--bm-warn);
+	font-size: .75rem;
+	font-weight: 600;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__weekday {
+	display: block;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__weekday.is-today {
+	border-color: var(--bm-primary);
+	background: var(--bm-tint) !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__weekday-date {
+	font-family: var(--bm-mono);
+}
+
+/* ── Wiadomości: bąbelki ──────────────────────────────────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui__chat {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 12px 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__bubble {
+	max-width: 85%;
+	align-self: flex-start;
+	padding: 10px 14px;
+	border-radius: var(--bm-radius) var(--bm-radius) var(--bm-radius) 4px;
+	background: var(--bm-soft);
+	border: 1px solid var(--bm-border);
+	white-space: pre-wrap;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__bubble--me {
+	align-self: flex-end;
+	border-radius: var(--bm-radius) var(--bm-radius) 4px var(--bm-radius);
+	background: var(--bm-tint);
+	border-color: var(--bm-tint-line);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__bubble--sys {
+	align-self: center;
+	background: var(--bm-info-bg);
+	border-color: transparent;
+	color: var(--bm-info);
+	font-size: .85rem;
+}
+
+/* ── Wylogowanie, licznik, formularze, zgłoszenia ──────────────────── */
+
+.bm-ui.bm-ui--panel .bm-ui--compact-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	border-radius: var(--bm-radius);
+	background: var(--bm-surface);
+	border: 1px solid var(--bm-border);
+	box-shadow: var(--bm-shadow);
+}
+
+.bm-ui.bm-ui--badge {
+	display: inline-flex;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 7px;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	background: #e30613 !important;
+	color: #fff !important;
+	font-size: .75rem;
+	font-weight: 700;
+	font-family: "Source Code Pro", ui-monospace, monospace;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__field {
+	margin-bottom: 12px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__req {
+	color: #e30613;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__choices {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__choice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+	cursor: pointer;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__choice input {
+	accent-color: var(--bm-primary);
+	width: 18px;
+	height: 18px;
+	margin: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv {
+	margin: 12px 0 0;
+	display: grid;
+	gap: 8px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv > div {
+	padding: 10px 14px;
+	border: 1px solid var(--bm-border);
+	border-radius: var(--bm-radius-sm);
+	background: var(--bm-soft);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv dt {
+	font-size: .78rem;
+	font-weight: 600;
+	color: color-mix(in srgb, var(--bm-text) 65%, #fff);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__kv dd {
+	margin: 2px 0 0;
+	color: var(--bm-heading);
+	word-break: break-word;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prose {
+	line-height: 1.65;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prose img {
+	max-width: 100%;
+	height: auto;
+}
+
+/* ── Mobile 375px ─────────────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+	.bm-ui.bm-ui--panel .bm-ui__header {
+		padding: 12px 16px !important;
+	}
+
+	.bm-ui.bm-ui--panel .bm-ui__body {
+		padding: 16px !important;
+	}
+
+	.bm-ui.bm-ui--panel .bm-ui__camp-stats {
+		grid-template-columns: repeat(2, 1fr);
+		padding: 14px 16px 16px;
+	}
+
+	.bm-ui.bm-ui--panel .bm-ui__camp-stat:nth-child(n) {
+		border: 1px solid var(--bm-border);
+	}
+
+	.bm-ui.bm-ui--panel .bm-ui__camp-stat:last-child {
+		border-color: var(--bm-primary);
+	}
+
+	.bm-ui.bm-ui--panel .bm-ui__item {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.bm-ui.bm-ui--panel .bm-ui__actions .bm-ui__btn {
+		flex: 1 1 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bm-ui.bm-ui--panel * {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+/* ── Miękkie bloki w stylu zhp.pl: szare karty bez obramowań, duży tytuł, limonkowe plakietki ── */
+
+.bm-ui.bm-ui--panel .bm-ui__section-title {
+	font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: .01em;
+	text-transform: uppercase;
+	margin: 0 0 18px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card {
+	background: var(--bm-bg) !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	border-radius: calc(var(--bm-radius) + 8px) !important;
+	padding: 12px;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__header {
+	background: transparent !important;
+	border: 0 !important;
+	padding: 8px 12px !important;
+	min-height: 0;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__header h3 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__header:not(:has(> :not(h3))) {
+	display: none !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__body {
+	padding: 8px 12px 12px !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__item {
+	background: var(--bm-surface) !important;
+	border: 0;
+	border-radius: var(--bm-radius);
+}
+
+.bm-ui.bm-ui--panel .bm-ui--card .bm-ui__item--button:hover {
+	background: var(--bm-surface) !important;
+	box-shadow: 0 0 0 2px var(--bm-primary) inset !important;
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prio--normal {
+	background: var(--bm-badge-bg);
+	color: var(--bm-badge-text);
+}
+
+.bm-ui.bm-ui--panel .bm-ui__prio {
+	border-radius: 8px;
+	padding: 3px 12px;
+}
+
+/* ── Gotowy panel z zakładkami [bm_panel_dashboard] ───────────────────── */
+
+.bm-ui.bm-ui--dashboard {
+	width: 100%;
+	max-width: none;
+}
+
+.bm-ui--dashboard .bm-dash__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	margin-bottom: 20px;
+}
+
+.bm-ui--dashboard .bm-dash__tabs {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 8px;
+	overflow-x: auto;
+	padding-bottom: 4px;
+	scrollbar-width: thin;
+}
+
+.bm-ui.bm-ui--dashboard .bm-dash__tab {
+	flex: 0 0 auto;
+	min-height: 44px;
+	padding: 10px 20px !important;
+	border: 0 !important;
+	border-radius: var(--bm-radius-pill) !important;
+	background: var(--bm-bg) !important;
+	color: var(--bm-heading) !important;
+	font-weight: 700;
+	font-size: .92rem;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bm-ui.bm-ui--dashboard .bm-dash__tab:hover {
+	background: var(--bm-tint) !important;
+}
+
+.bm-ui.bm-ui--dashboard .bm-dash__tab[aria-selected="true"] {
+	background: var(--bm-primary) !important;
+	color: var(--bm-btn-text) !important;
+}
+
+.bm-ui--dashboard .bm-dash__badge {
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--bm-err);
+	color: #fff;
+	font-size: .72rem;
+	line-height: 20px;
+	text-align: center;
+}
+
+.bm-ui--dashboard .bm-dash__panel > .bm-ui--panel {
+	margin-bottom: 28px;
+}
+
+.bm-ui--dashboard .bm-dash__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+	gap: 0 24px;
+	align-items: start;
+}
+
+.bm-ui--dashboard .bm-dash__grid > .bm-dash__wide {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+	.bm-ui--dashboard .bm-dash__tab {
+		padding: 8px 14px !important;
+		font-size: .85rem;
+	}
+}

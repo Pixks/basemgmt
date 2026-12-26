@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Panel kadry
+
+- Nowy shortcode `[bm_panel_dashboard]` – gotowy panel na całą szerokość z zakładkami (opcja `tabs=`)
+- Miękki styl bloków zgodny z zhp.pl (szare karty bez obramowań, limonkowe plakietki)
+
 ### Naprawy (testy E2E)
 
 - REST: kontrolery zwracają `WP_Error` poprawnie (koniec fatali na ścieżkach błędów)

@@ -137,6 +137,7 @@ this.success = 'Wątek utworzony. Odpowiedź otrzymasz wkrótce.';
 this.form = { subject: '', content: '', priority: 'normal' };
 await this.loadThreads();
 this.view = 'list';
+window.dispatchEvent(new CustomEvent('bm-threads-changed'));
 } else {
 this.error = data.message || 'Błąd tworzenia wątku.';
 }
@@ -153,6 +154,7 @@ this.replyContent = '';
 // Reload thread messages.
 const res = await bmApi.getThread(this.currentThread.id);
 if (res.ok) this.messages = res.data.messages || [];
+window.dispatchEvent(new CustomEvent('bm-threads-changed'));
 } else {
 this.error = data.message || 'Nie udało się wysłać wiadomości.';
 }
@@ -308,6 +310,7 @@ this.submitting = false;
 if (r.ok) {
 this.submitted = true;
 this.submitResult = r.data;
+window.dispatchEvent(new CustomEvent('bm-submissions-changed'));
 } else if (r.status === 422) {
 this.error = r.data.error || 'Sprawdź błędy w formularzu.';
 this._fieldErrors = r.data.fields || {};
