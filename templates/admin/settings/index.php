@@ -1039,7 +1039,9 @@ $font_labels = [
             __('Obóz – informacje ogólne', 'basemgmt') => [
                 '[bm_panel_camp_header]' => [
                     'desc'   => __('Nagłówek obozu: nazwa, gość, daty pobytu oraz sekcja statusu meldunku (wymagany / potwierdzony / niedostępny). Obsługuje trzy warianty wizualne.', 'basemgmt'),
-                    'params' => [],
+                    'params' => [
+                        'reports_url' => __('Adres strony z meldunkiem – używany przez przyciski „Uzupełnij/Zobacz dane meldunku”, gdy panel meldunku nie jest na tej samej stronie.', 'basemgmt'),
+                    ],
                 ],
                 '[bm_panel_unread_counter]' => [
                     'desc'   => __('Licznik nieprzeczytanych powiadomień i wiadomości.', 'basemgmt'),
@@ -1113,7 +1115,10 @@ $font_labels = [
             __('Wiadomości / konwersacje', 'basemgmt') => [
                 '[bm_panel_conversations]' => [
                     'desc'   => __('Lista wątków konwersacji kadry.', 'basemgmt'),
-                    'params' => [],
+                    'params' => [
+                        'detail_url' => __('Adres strony ze szczegółami (np. <code>detail_url="/panel/wiadomosc/"</code>). Bez atrybutu wybór pokazuje się w panelu szczegółów na tej samej stronie.', 'basemgmt'),
+                        'new_url' => __('Adres strony z formularzem nowej wiadomości.', 'basemgmt'),
+                    ],
                 ],
                 '[bm_panel_conversation_new]' => [
                     'desc'   => __('Formularz nowej wiadomości / wątku.', 'basemgmt'),
@@ -1127,7 +1132,9 @@ $font_labels = [
             __('Baza wiedzy', 'basemgmt') => [
                 '[bm_panel_help_list]' => [
                     'desc'   => __('Lista artykułów bazy wiedzy.', 'basemgmt'),
-                    'params' => [],
+                    'params' => [
+                        'detail_url' => __('Adres strony ze szczegółami (np. <code>detail_url="/panel/wiadomosc/"</code>). Bez atrybutu wybór pokazuje się w panelu szczegółów na tej samej stronie.', 'basemgmt'),
+                    ],
                 ],
                 '[bm_panel_help_article]' => [
                     'desc'   => __('Widok pojedynczego artykułu bazy wiedzy.', 'basemgmt'),
@@ -1137,7 +1144,9 @@ $font_labels = [
             __('Formularze i zgłoszenia', 'basemgmt') => [
                 '[bm_panel_forms_list]' => [
                     'desc'   => __('Lista dostępnych formularzy zgłoszeniowych.', 'basemgmt'),
-                    'params' => [],
+                    'params' => [
+                        'detail_url' => __('Adres strony ze szczegółami (np. <code>detail_url="/panel/wiadomosc/"</code>). Bez atrybutu wybór pokazuje się w panelu szczegółów na tej samej stronie.', 'basemgmt'),
+                    ],
                 ],
                 '[bm_panel_form]' => [
                     'desc'   => __('Widok i wypełnianie konkretnego formularza.', 'basemgmt'),
@@ -1145,7 +1154,9 @@ $font_labels = [
                 ],
                 '[bm_panel_submissions_list]' => [
                     'desc'   => __('Lista złożonych zgłoszeń.', 'basemgmt'),
-                    'params' => [],
+                    'params' => [
+                        'detail_url' => __('Adres strony ze szczegółami (np. <code>detail_url="/panel/wiadomosc/"</code>). Bez atrybutu wybór pokazuje się w panelu szczegółów na tej samej stronie.', 'basemgmt'),
+                    ],
                 ],
                 '[bm_panel_submission]' => [
                     'desc'   => __('Szczegóły pojedynczego zgłoszenia.', 'basemgmt'),

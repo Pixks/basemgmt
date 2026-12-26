@@ -22,6 +22,7 @@ Od teraz każdy główny element interfejsu kadry jest też dostępny jako short
 Podstawowe shortcody:
 
 ```
+[bm_panel_dashboard]
 [bm_panel_login]
 [bm_panel_camp_header]
 [bm_panel_logout]
@@ -45,6 +46,22 @@ Podstawowe shortcody:
 [bm_panel_unread_counter]
 [bm_panel_session_guard]...[/bm_panel_session_guard]
 ```
+
+### Atrybuty nawigacji między panelami
+
+Każdy shortcode to osobny blok, więc przejścia między nimi na różnych stronach wymagają adresów. Na jednej stronie (np. w `[bm_panel_dashboard]`) działają bez atrybutów.
+
+| Shortcode | Atrybut | Opis |
+|-----------|---------|------|
+| `[bm_panel_camp_header]` | `reports_url` | Strona z meldunkiem dla przycisków „Uzupełnij/Zobacz dane meldunku”. Gdy panel meldunku jest na tej samej stronie, następuje przewinięcie do niego. |
+| `[bm_panel_conversations]` | `detail_url`, `new_url` | Strona z wątkiem / z formularzem nowej wiadomości. |
+| `[bm_panel_help_list]`, `[bm_panel_forms_list]`, `[bm_panel_submissions_list]` | `detail_url` | Strona ze szczegółami wybranego artykułu / formularza / zgłoszenia. |
+
+Przykład: `[bm_panel_help_list detail_url="/panel/artykul/"]`.
+
+### Wygląd
+
+Domyślny preset stylu `zhp-stitch` odwzorowuje projekt ze Stitcha w duchu zhp.pl: jasnoszare karty bez obramowań, duże wersalikowe tytuły, limonkowe plakietki. Wszystkie kolory, zaokrąglenia, cienie i czcionkę nadal można zmieniać w ustawieniach wtyczki (zmienne `--bm-*`); istniejące instalacje zachowują wcześniej zapisany preset.
 
 ### Atrybuty shortcode `[bm_panel_login]`
 
