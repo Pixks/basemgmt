@@ -100,10 +100,20 @@ final class Bootstrap {
 	}
 
 	public function maybe_run_migrations(): void {
-		$stored = get_option('basemgmt_db_version', '');
-		if ( $stored !== BASEMGMT_VERSION ) {
-			\BaseMgmt\Database\Schema::create_tables();
-			update_option('basemgmt_db_version', BASEMGMT_VERSION);
+		$version_changed = get_option('basemgmt_db_version', '') !== BASEMGMT_VERSION;
+		$needs_signed    = false === get_option('basemgmt_signed_docs_migrated', false);
+		if ( ! $version_changed && ! $needs_signed ) {
+			return;
+		}
+
+		// create_tables adds signed_file_path and calls SignedDocumentStorage::migrate_legacy().
+		\BaseMgmt\Database\Schema::create_tables();
+		update_option('basemgmt_db_version', BASEMGMT_VERSION);
+
+		// Flag stays unset only if another request holds the migration lock.
+		if ( $needs_signed && false === get_option('basemgmt_signed_docs_migrated', false)
+			&& false === get_option('basemgmt_signed_docs_migrating', false) ) {
+			update_option('basemgmt_signed_docs_migrated', 1, false);
 		}
 	}
 
@@ -166,7 +176,8 @@ final class Bootstrap {
 		if ( ! current_user_can('manage_basemgmt') ) {
 			wp_send_json_error('forbidden', 403);
 		}
-		$order = array_map('intval', (array) ($_POST['order'] ?? []));
+		$order = array_slice(array_map('intval', array_values((array) wp_unslash($_POST['order'] ?? []))), 0, 500);
+		$order = array_values(array_filter($order, static fn(int $id): bool => $id > 0));
 		if ( empty($order) ) {
 			wp_send_json_error('no_data');
 		}
@@ -184,8 +195,13 @@ final class Bootstrap {
 			wp_send_json_error('forbidden', 403);
 		}
 		$resource_id = (int) ($_GET['resource_id'] ?? 0);
-		$start       = sanitize_text_field($_GET['start'] ?? gmdate('Y-m-01'));
-		$end         = sanitize_text_field($_GET['end']   ?? gmdate('Y-m-t'));
+		// FullCalendar may send ISO datetimes; only the date part is used.
+		$parse = static function ($raw, string $default): string {
+			$ts = strtotime(substr(sanitize_text_field((string) $raw), 0, 10));
+			return $ts ? gmdate('Y-m-d', $ts) : $default;
+		};
+		$start = $parse($_GET['start'] ?? '', gmdate('Y-m-01'));
+		$end   = $parse($_GET['end']   ?? '', gmdate('Y-m-t'));
 
 		$filters = ['date_from' => $start, 'date_to' => $end];
 		if ( $resource_id ) $filters['resource_id'] = $resource_id;

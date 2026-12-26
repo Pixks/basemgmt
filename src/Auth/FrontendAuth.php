@@ -66,6 +66,13 @@ final class FrontendAuth {
 		);
 	}
 
+	/** Burns the same time as a real password check so unknown/inactive accounts are indistinguishable. */
+	private static function dummy_check(): void {
+		static $hash = null;
+		$hash ??= wp_hash_password('bm-dummy-' . wp_generate_password(12, false));
+		wp_check_password(bin2hex(random_bytes(8)), $hash);
+	}
+
 	/**
 	 * Attempt to authenticate.
 	 *
@@ -94,13 +101,13 @@ final class FrontendAuth {
 		// Unknown staff or mismatched camp → same generic error.
 		if ( ! $staff ) {
 			// Pause briefly to harden timing attacks.
-			wp_hash_password(bin2hex(random_bytes(16)));
+			self::dummy_check();
 			return ['success' => false, 'message' => $generic_error];
 		}
 
 		// Active check.
 		if ( ! (bool) $staff->is_active ) {
-			wp_hash_password(bin2hex(random_bytes(16)));
+			self::dummy_check();
 			return ['success' => false, 'message' => $generic_error];
 		}
 
@@ -114,9 +121,17 @@ final class FrontendAuth {
 			];
 		}
 
+		// Reserve the attempt atomically before verifying, so parallel guesses can't bypass the lock.
+		if ( ! RateLimiter::reserve_attempt((int) $staff->id) ) {
+			return [
+				'success'      => false,
+				'message'      => __('Konto tymczasowo zablokowane. Spróbuj ponownie za chwilę.', 'basemgmt'),
+				'locked_until' => RateLimiter::lockout_remaining($staff),
+			];
+		}
+
 		// Verify security code.
 		if ( ! wp_check_password($security_code, $staff->security_code_hash) ) {
-			RateLimiter::record_failure((int) $staff->id, $staff);
 			OperationLogger::log(
 				OperationLogger::ACTION_LOGIN_FAILED,
 				'staff',

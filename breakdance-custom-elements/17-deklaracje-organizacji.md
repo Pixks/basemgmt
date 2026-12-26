@@ -44,7 +44,7 @@ Lista deklaracji przesłanych do obozu z możliwością pobrania i zatwierdzenia
                   </div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <a x-show="doc.file_url" :href="doc.file_url" target="_blank" class="bm-btn bm-btn--ghost bm-btn--sm">{{ content.download_label }}</a>
+                  <a x-show="doc.file_url" :href="doc.file_url" target="_blank" rel="noopener noreferrer" class="bm-btn bm-btn--ghost bm-btn--sm">{{ content.download_label }}</a>
                   <button x-show="!doc.camp_approved_at" class="bm-btn bm-btn--primary bm-btn--sm" :disabled="approving === doc.id" @click="approve(doc.id)">
                     <span x-show="approving !== doc.id">{{ content.approve_label }}</span>
                     <span x-show="approving === doc.id" class="bm-spinner" style="width:12px;height:12px;border-width:2px;"></span>

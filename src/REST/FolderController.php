@@ -194,6 +194,11 @@ final class FolderController extends BaseController {
 			return $this->error('invalid_cost', __('Koszt szkody nie może być ujemny.', 'basemgmt'), 422);
 		}
 
+		if ( ! is_finite($cost) || $cost < 0 || $cost > 1000000 ) {
+			return $this->error('invalid_cost', __('Nieprawidłowy koszt.', 'basemgmt'), 422);
+		}
+		$cost = round($cost, 2);
+
 		global $wpdb;
 		$table  = Schema::table('camp_damages');
 		$result = $wpdb->insert($table, [
@@ -272,9 +277,40 @@ final class FolderController extends BaseController {
 			return $this->error('invalid_date', __('Nieprawidłowa data.', 'basemgmt'), 422);
 		}
 
+		$dt = \DateTime::createFromFormat('!Y-m-d', $date);
+		if ( ! $dt || $dt->format('Y-m-d') !== $date ) {
+			return $this->error('invalid_date', __('Nieprawidłowa data.', 'basemgmt'), 422);
+		}
+
+		foreach ( [$arrival_time, $departure_time] as $t ) {
+			if ( '' !== $t && ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ) {
+				return $this->error('invalid_time', __('Nieprawidłowy format godziny (GG:MM).', 'basemgmt'), 422);
+			}
+		}
+
+		if ( $declared_persons < 0 || $declared_persons > 100000 ) {
+			return $this->error('invalid_persons', __('Nieprawidłowa liczba osób.', 'basemgmt'), 422);
+		}
+
 		global $wpdb;
+
+		$camp = $wpdb->get_row($wpdb->prepare(
+			"SELECT start_date, end_date FROM `" . Schema::table('camps') . "` WHERE id = %d",
+			$camp_id
+		));
+		if ( ! $camp || $date < $camp->start_date || $date > $camp->end_date ) {
+			return $this->error('date_out_of_range', __('Data poza zakresem obozu.', 'basemgmt'), 422);
+		}
+
+		$decl_table = Schema::table('camp_declarations');
 		$table      = Schema::table('camp_declaration_days');
-		$existing   = (int) $wpdb->get_var(
+		$not_locked = $wpdb->prepare(
+			"NOT EXISTS (SELECT 1 FROM `{$decl_table}` WHERE camp_id = %d AND (submitted_at IS NOT NULL OR signed_at IS NOT NULL))",
+			$camp_id
+		);
+		$locked_error = $this->error('declaration_locked', __('Deklaracja została złożona i nie może być edytowana.', 'basemgmt'), 409);
+
+		$existing = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT id FROM {$table} WHERE camp_id = %d AND declaration_date = %s",
 				$camp_id,
@@ -282,22 +318,43 @@ final class FolderController extends BaseController {
 			)
 		);
 
+		// The lock check lives inside the write itself so a concurrent submit cannot slip through.
 		if ( $existing ) {
-			$wpdb->update(
-				$table,
-				compact('declared_persons', 'arrival_time', 'departure_time'),
-				['id' => $existing]
-			);
+			$wpdb->query($wpdb->prepare(
+				"UPDATE `{$table}` SET declared_persons = %d, arrival_time = %s, departure_time = %s
+				 WHERE id = %d AND {$not_locked}",
+				$declared_persons,
+				$arrival_time,
+				$departure_time,
+				$existing
+			));
 			$row_id = $existing;
 		} else {
-			$wpdb->insert($table, [
-				'camp_id'          => $camp_id,
-				'declaration_date' => $date,
-				'declared_persons' => $declared_persons,
-				'arrival_time'     => $arrival_time,
-				'departure_time'   => $departure_time,
-			]);
+			$wpdb->query($wpdb->prepare(
+				"INSERT INTO `{$table}` (camp_id, declaration_date, declared_persons, arrival_time, departure_time)
+				 SELECT %d, %s, %d, %s, %s FROM DUAL WHERE {$not_locked}",
+				$camp_id,
+				$date,
+				$declared_persons,
+				$arrival_time,
+				$departure_time
+			));
 			$row_id = (int) $wpdb->insert_id;
+		}
+
+		// Zero affected rows is ambiguous for UPDATE (unchanged values), so confirm the lock explicitly.
+		$locked = (int) $wpdb->get_var($wpdb->prepare(
+			"SELECT COUNT(*) FROM `{$decl_table}` WHERE camp_id = %d AND (submitted_at IS NOT NULL OR signed_at IS NOT NULL)",
+			$camp_id
+		));
+		if ( $locked && ( ! $existing && 0 === $row_id ) ) {
+			return $locked_error;
+		}
+		if ( $locked && $existing ) {
+			$cur = $wpdb->get_row($wpdb->prepare("SELECT declared_persons, arrival_time, departure_time FROM `{$table}` WHERE id = %d", $existing));
+			if ( ! $cur || (int) $cur->declared_persons !== $declared_persons || (string) $cur->arrival_time !== $arrival_time || (string) $cur->departure_time !== $departure_time ) {
+				return $locked_error;
+			}
 		}
 
 		return $this->ok([
@@ -413,7 +470,7 @@ final class FolderController extends BaseController {
 		$camp_id        = (int) $request->get_param('_camp_id');
 		$name           = sanitize_text_field($request->get_param('name') ?? '');
 		$equipment_type = sanitize_text_field($request->get_param('equipment_type') ?? '');
-		$issued_qty     = max(1, (int) ($request->get_param('issued_qty') ?? 1));
+		$issued_qty     = min(10000, max(1, (int) ($request->get_param('issued_qty') ?? 1)));
 		$notes          = sanitize_textarea_field($request->get_param('notes') ?? '');
 
 		if ( empty($name) ) {
@@ -449,7 +506,7 @@ final class FolderController extends BaseController {
 		global $wpdb;
 		$camp_id      = (int) $request->get_param('_camp_id');
 		$item_id      = (int) $request->get_param('id');
-		$return_qty   = max(1, (int) ($request->get_param('return_qty') ?? 1));
+		$return_qty   = min(10000, max(1, (int) ($request->get_param('return_qty') ?? 1)));
 		$table        = Schema::table('camp_equipment');
 
 		$row = $wpdb->get_row(
@@ -463,12 +520,19 @@ final class FolderController extends BaseController {
 			return $this->error('not_found', __('Pozycja sprzętu nie istnieje.', 'basemgmt'), 404);
 		}
 
-		$new_returned = min(
-			(int) $row->issued_qty,
-			(int) $row->returned_qty + $return_qty
-		);
+		$updated = $wpdb->query($wpdb->prepare(
+			"UPDATE `{$table}` SET returned_qty = returned_qty + %d
+			 WHERE id = %d AND camp_id = %d AND returned_qty + %d <= issued_qty",
+			$return_qty,
+			$item_id,
+			$camp_id,
+			$return_qty
+		));
+		if ( 1 !== (int) $updated ) {
+			return $this->error('return_exceeds_issued', __('Ilość zwrotu przekracza ilość wydaną.', 'basemgmt'), 409);
+		}
 
-		$wpdb->update( $table, ['returned_qty' => $new_returned], ['id' => $item_id] );
+		$new_returned = (int) $wpdb->get_var($wpdb->prepare("SELECT returned_qty FROM `{$table}` WHERE id = %d", $item_id));
 
 		return $this->ok([
 			'id'           => $item_id,

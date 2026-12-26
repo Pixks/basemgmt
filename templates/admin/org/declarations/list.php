@@ -44,7 +44,7 @@
 						<td class="bm-muted"><?php echo esc_html(mb_strimwidth($decl->description ?? '', 0, 60, '…')); ?></td>
 						<td>
 							<?php if ( ! empty($decl->file_url) ) : ?>
-								<a href="<?php echo esc_url($decl->file_url); ?>" target="_blank" class="bm-link-small"><?php esc_html_e('Pobierz', 'basemgmt'); ?></a>
+								<a href="<?php echo esc_url($decl->file_url); ?>" target="_blank" rel="noopener noreferrer" class="bm-link-small"><?php esc_html_e('Pobierz', 'basemgmt'); ?></a>
 							<?php elseif ( ! empty($decl->html_content) ) : ?>
 								<span class="bm-badge bm-badge--normal"><?php esc_html_e('HTML', 'basemgmt'); ?></span>
 							<?php else : ?>

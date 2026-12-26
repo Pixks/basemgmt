@@ -40,7 +40,7 @@ Samodzielna karta teczki obozowej do pobierania dokumentów organizacji udostęp
                   <div x-show="doc.file_name" class="bm-meta" x-text="doc.file_name"></div>
                 </div>
               </div>
-              <a x-show="doc.file_url" :href="doc.file_url" target="_blank" class="bm-btn bm-btn--ghost bm-btn--sm">{{ content.download_label }}</a>
+              <a x-show="doc.file_url" :href="doc.file_url" target="_blank" rel="noopener noreferrer" class="bm-btn bm-btn--ghost bm-btn--sm">{{ content.download_label }}</a>
             </div>
           </template>
         </div>

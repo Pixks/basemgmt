@@ -636,7 +636,7 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 									<?php if ( ! empty($doc_atts) ) : ?>
 										<br><span class="bm-muted" style="font-size:11px;">
 											<?php foreach ( $doc_atts as $att ) : ?>
-												<a href="<?php echo esc_url($att->file_url); ?>" target="_blank"><?php echo esc_html($att->file_name ?: basename($att->file_url)); ?></a>
+												<a href="<?php echo esc_url($att->file_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($att->file_name ?: basename($att->file_url)); ?></a>
 												<?php if ( empty($doc->locked) ) : ?>
 													<a href="<?php echo esc_url(wp_nonce_url(admin_url("admin-post.php?action=bm_delete_camp_doc_attachment&id={$id}&att_id={$att->id}"), "bm_delete_camp_doc_att_{$att->id}")); ?>"
 														class="bm-danger bm-link-small"
@@ -659,14 +659,14 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 									<?php if ( ! empty($doc->signed_at) ) : ?>
 										<?php echo esc_html(substr($doc->signed_at, 0, 10)); ?><br>
 										<span><?php echo esc_html($doc->signed_method === 'qualified' ? __('kwalifikowany', 'basemgmt') : __('skan', 'basemgmt')); ?></span>
-										<?php if ( ! empty($doc->signed_file_url) ) : ?>
-											<br><a href="<?php echo esc_url($doc->signed_file_url); ?>" target="_blank"><?php esc_html_e('Pobierz podpisany', 'basemgmt'); ?></a>
+										<?php if ( ! empty($doc->signed_file_path) ) : ?>
+											<br><a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=bm_download_signed_doc&doc_id=' . (int) $doc->id), 'bm_download_signed_doc_' . (int) $doc->id)); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Pobierz podpisany', 'basemgmt'); ?></a>
 										<?php endif; ?>
 									<?php else : ?>—<?php endif; ?>
 								</td>
 								<td>
 									<?php if ( ! empty($doc->html_content) ) : ?>
-										<a href="<?php echo esc_url(admin_url("admin.php?page=basemgmt-camps&action=doc_view&id={$id}&doc_id={$doc->id}")); ?>" class="button button-small" target="_blank">
+										<a href="<?php echo esc_url(admin_url("admin.php?page=basemgmt-camps&action=doc_view&id={$id}&doc_id={$doc->id}")); ?>" class="button button-small" target="_blank" rel="noopener noreferrer">
 											<?php esc_html_e('Podgląd', 'basemgmt'); ?>
 										</a>
 										<?php if ( empty($doc->locked) ) : ?>
@@ -675,7 +675,7 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 											</a>
 										<?php endif; ?>
 									<?php elseif ( ! empty($doc->file_url) ) : ?>
-										<a href="<?php echo esc_url($doc->file_url); ?>" class="button button-small" target="_blank">
+										<a href="<?php echo esc_url($doc->file_url); ?>" class="button button-small" target="_blank" rel="noopener noreferrer">
 											<?php esc_html_e('Pobierz', 'basemgmt'); ?>
 										</a>
 									<?php endif; ?>
@@ -767,7 +767,7 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 											<?php if ( ! empty($decl_atts) ) : ?>
 												<br><span class="bm-muted" style="font-size:11px;">
 													<?php foreach ( $decl_atts as $att ) : ?>
-														<a href="<?php echo esc_url($att->file_url); ?>" target="_blank"><?php echo esc_html($att->file_name ?: basename($att->file_url)); ?></a>
+														<a href="<?php echo esc_url($att->file_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($att->file_name ?: basename($att->file_url)); ?></a>
 														<?php if ( empty($ddoc->locked) ) : ?>
 															<a href="<?php echo esc_url(wp_nonce_url(admin_url("admin-post.php?action=bm_delete_camp_decl_attachment&id={$id}&att_id={$att->id}"), "bm_delete_camp_decl_att_{$att->id}")); ?>"
 																class="bm-danger bm-link-small"
@@ -786,11 +786,11 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 										</td>
 										<td>
 											<?php if ( ! empty($ddoc->html_content) && $ddoc->status === 'approved' ) : ?>
-												<a href="<?php echo esc_url(admin_url("admin.php?page=basemgmt-camps&action=decl_view&id={$id}&decl_id={$ddoc->id}")); ?>" class="button button-small" target="_blank">
+												<a href="<?php echo esc_url(admin_url("admin.php?page=basemgmt-camps&action=decl_view&id={$id}&decl_id={$ddoc->id}")); ?>" class="button button-small" target="_blank" rel="noopener noreferrer">
 													<?php esc_html_e('Podgląd', 'basemgmt'); ?>
 												</a>
 											<?php elseif ( ! empty($ddoc->file_url) && empty($ddoc->html_content) ) : ?>
-												<a href="<?php echo esc_url($ddoc->file_url); ?>" class="button button-small" target="_blank">
+												<a href="<?php echo esc_url($ddoc->file_url); ?>" class="button button-small" target="_blank" rel="noopener noreferrer">
 													<?php esc_html_e('Pobierz', 'basemgmt'); ?>
 												</a>
 											<?php endif; ?>
@@ -1929,7 +1929,12 @@ $super_status = $super_status_map[$process_stage] ?? ['label' => __('Zapytanie',
 		var params = new URLSearchParams(window.location.search);
 		var printUrl = params.get('bm_open_print');
 		if (printUrl) {
-			window.open(decodeURIComponent(printUrl), '_blank');
+			try {
+				var u = new URL(printUrl, window.location.origin);
+				if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin === window.location.origin) {
+					window.open(u.href, '_blank', 'noopener,noreferrer');
+				}
+			} catch (e) {}
 		}
 	})();
 })();

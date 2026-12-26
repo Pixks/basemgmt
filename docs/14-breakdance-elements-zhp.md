@@ -1,5 +1,7 @@
 # 14 – Breakdance Custom Elements – styl ZHP
 
+> **Uwaga (bezpieczeństwo):** treść wstawiana przez `x-html` musi pochodzić z serwera już zsanityzowana (np. `wp_kses_post`). Nigdy nie renderuj przez `x-html` surowych danych od użytkownika.
+
 Gotowe bloki HTML ze stylowaniem inspirowanym identyfikacją wizualną **Związku Harcerstwa Polskiego** (zhp.pl).  
 Każdy blok wklejasz w **Breakdance Studio → Custom Element** lub **Code Block**.
 
@@ -587,7 +589,7 @@ Wklej jako **Code Block** lub w **Breakdance → Settings → Custom Code → `<
           <div x-html="ann.content" style="font-size:.9rem;color:var(--zhp-text);margin-top:4px;"></div>
           <div style="display:flex;justify-content:space-between;width:100%;margin-top:8px;font-size:.78rem;color:var(--zhp-red);">
             <span>Ważne do: <strong x-text="ann.valid_until || '—'"></strong></span>
-            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank"
+            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank" rel="noopener noreferrer"
                style="color:var(--zhp-red);font-weight:600;">📎 Załącznik</a>
           </div>
         </div>
@@ -603,7 +605,7 @@ Wklej jako **Code Block** lub w **Breakdance → Settings → Custom Code → `<
           <div x-html="ann.content" style="margin-top:8px;font-size:.88rem;color:var(--zhp-text-mid);"></div>
           <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:.78rem;color:var(--zhp-text-muted);">
             <span>Do: <span x-text="ann.valid_until || '—'"></span></span>
-            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank"
+            <a x-show="ann.attachment_url" :href="ann.attachment_url" target="_blank" rel="noopener noreferrer"
                style="color:var(--zhp-green);font-weight:600;">📎 Załącznik</a>
           </div>
         </div>
@@ -1572,7 +1574,7 @@ Wszystkie trzy widoki (lista / nowy wątek / wątek) w jednym `x-data`.
                 x-text="field.label">
               </div>
               <div style="font-size:.92rem;color:var(--zhp-text);" x-text="field.value || '—'"></div>
-              <a x-show="field.attachment_url" :href="field.attachment_url" target="_blank"
+              <a x-show="field.attachment_url" :href="field.attachment_url" target="_blank" rel="noopener noreferrer"
                 class="zhp-btn zhp-btn-ghost zhp-btn-sm" style="margin-top:6px;">
                 📎 Pobierz załącznik
               </a>

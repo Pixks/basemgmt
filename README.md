@@ -100,7 +100,16 @@ Jeżeli potrzebujesz całkowicie wyłączyć system licencji na potrzeby rozwoju
 
 ```php
 define('BASEMGMT_DEV_LICENSE_OVERRIDE', '<developer_key>');
+define('BASEMGMT_DEV_LICENSE_OVERRIDE_HASH', '<hmac_sha256_hash>');
 ```
+
+Hash jest specyficzny dla witryny (HMAC z solą `auth`); wygeneruj go na docelowej instalacji:
+
+```bash
+wp eval 'echo hash_hmac("sha256", "<developer_key>", wp_salt("auth"));'
+```
+
+Obie stałe są wymagane.
 
 Po zapisaniu w zakładce licencji pojawi się informacja o aktywacji poprzez kod deweloperski, a walidacja licencji i jej ograniczenia zostaną pominięte.
 

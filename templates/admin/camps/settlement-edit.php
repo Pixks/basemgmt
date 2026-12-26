@@ -49,7 +49,7 @@ function bm_fmt_pln(float $v): string {
 	<div style="display:flex;gap:12px;margin:12px 0 4px;flex-wrap:wrap;">
 		<a href="<?php echo esc_url($back_url); ?>" class="button"><?php esc_html_e('← Wróć do obozu', 'basemgmt'); ?></a>
 		<?php if ( in_array($status, [CampSettlementRepository::STATUS_READY, CampSettlementRepository::STATUS_ISSUED, CampSettlementRepository::STATUS_PAID], true) ): ?>
-			<a href="<?php echo esc_url($pdf_url); ?>" class="button button-secondary" target="_blank">🖨 <?php esc_html_e('Podgląd / Pobierz PDF', 'basemgmt'); ?></a>
+			<a href="<?php echo esc_url($pdf_url); ?>" class="button button-secondary" target="_blank" rel="noopener noreferrer">🖨 <?php esc_html_e('Podgląd / Pobierz PDF', 'basemgmt'); ?></a>
 		<?php endif; ?>
 	</div>
 
@@ -405,7 +405,7 @@ function bm_fmt_pln(float $v): string {
 				✅ <?php esc_html_e('Zapisz i oznacz jako gotowe', 'basemgmt'); ?>
 			</button>
 			<?php if ( in_array($status, [CampSettlementRepository::STATUS_READY, CampSettlementRepository::STATUS_ISSUED, CampSettlementRepository::STATUS_PAID], true) ): ?>
-				<a href="<?php echo esc_url($pdf_url); ?>" class="button" target="_blank">
+				<a href="<?php echo esc_url($pdf_url); ?>" class="button" target="_blank" rel="noopener noreferrer">
 					🖨 <?php esc_html_e('Generuj PDF', 'basemgmt'); ?>
 				</a>
 			<?php endif; ?>

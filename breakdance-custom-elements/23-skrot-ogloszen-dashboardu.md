@@ -1,5 +1,7 @@
 # 23. Skrót ogłoszeń dashboardu
 
+> **Uwaga (bezpieczeństwo):** treść wstawiana przez `x-html` musi pochodzić z serwera już zsanityzowana (np. `wp_kses_post`). Nigdy nie renderuj przez `x-html` surowych danych od użytkownika.
+
 Skrócona karta ogłoszeń z zakładki głównej. Pokazuje pilne komunikaty, do trzech zwykłych wpisów i przycisk przejścia do pełnej sekcji. To niezależny komponent dashboardowy, lżejszy niż pełna tablica ogłoszeń.
 
 ## 1. Nazwa elementu w Breakdance

@@ -85,7 +85,7 @@
 										<br><span class="bm-muted" style="font-size:11px;">
 											<?php
 											$att_links = array_map(
-												fn($a) => '<a href="' . esc_url($a->file_url) . '" target="_blank">' . esc_html($a->file_name ?: basename($a->file_url)) . '</a>',
+												fn($a) => '<a href="' . esc_url($a->file_url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($a->file_name ?: basename($a->file_url)) . '</a>',
 												$doc_atts
 											);
 											echo implode(', ', $att_links); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -107,7 +107,7 @@
 								</td>
 								<td>
 									<?php if ( ! empty($doc->file_url) ) : ?>
-										<a href="<?php echo esc_url($doc->file_url); ?>" target="_blank" class="bm-link-small">
+										<a href="<?php echo esc_url($doc->file_url); ?>" target="_blank" rel="noopener noreferrer" class="bm-link-small">
 											<?php esc_html_e('Pobierz', 'basemgmt'); ?>
 										</a>
 									<?php else : ?>

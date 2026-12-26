@@ -1,5 +1,7 @@
 ﻿# 13 – Breakdance Custom Elements – gotowe bloki kodu
 
+> **Uwaga (bezpieczeństwo):** treść wstawiana przez `x-html` musi pochodzić z serwera już zsanityzowana (np. `wp_kses_post`). Nigdy nie renderuj przez `x-html` surowych danych od użytkownika.
+
 Każdy blok to gotowy HTML który wklejasz w **Breakdance Studio → Custom Element** lub **Code Block**.
 Alternatywnie te sekcje są dostępne jako shortcode `bm_panel_*` (patrz `docs/09-frontend-panel.md`).
 
@@ -190,7 +192,7 @@ Automatycznie pobiera ogłoszenia po załadowaniu (`Alpine.store('bm').init()` r
       <strong>🚨 <span x-text="ann.title"></span></strong>
       <div x-html="ann.content" style="margin-top:6px;"></div>
       <small x-text="'Ważne do: ' + (ann.valid_until || '—')"></small>
-      <a :href="ann.attachment_url" x-show="ann.attachment_url" target="_blank" style="display:block;margin-top:4px;">📎 Załącznik</a>
+      <a :href="ann.attachment_url" x-show="ann.attachment_url" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:4px;">📎 Załącznik</a>
     </div>
   </template>
 
@@ -200,7 +202,7 @@ Automatycznie pobiera ogłoszenia po załadowaniu (`Alpine.store('bm').init()` r
       <strong x-text="ann.title"></strong>
       <div x-html="ann.content" style="margin-top:6px;color:#555;"></div>
       <small x-text="'Do: ' + (ann.valid_until || '—')" style="color:#9ca3af;"></small>
-      <a :href="ann.attachment_url" x-show="ann.attachment_url" target="_blank" style="display:block;margin-top:4px;">📎 Załącznik</a>
+      <a :href="ann.attachment_url" x-show="ann.attachment_url" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:4px;">📎 Załącznik</a>
     </div>
   </template>
 
@@ -1185,7 +1187,7 @@ Kontynuacja tego samego `x-data="bmSubmissions()"`:
             <template x-for="att in current.attachments" :key="att.id">
               <a
                 :href="bmApi.getAttachmentUrl(current.submission.id, att.id)"
-                target="_blank"
+                target="_blank" rel="noopener noreferrer"
                 style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e5e7eb;border-radius:4px;margin-bottom:4px;text-decoration:none;color:#2563eb;">
                 📎 <span x-text="att.original_name"></span>
                 <span style="font-size:0.75rem;color:#9ca3af;"

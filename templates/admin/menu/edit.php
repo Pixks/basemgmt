@@ -111,7 +111,7 @@ $is_new = !$day;
 				<?php if ($item->is_updated_today): ?><span style="background:#fef3c7;color:#92400e;font-size:.75rem;padding:1px 5px;border-radius:4px;">✏</span><?php endif; ?>
 			</td>
 			<td>
-				<a href="#bm-item-form" onclick="bmFillItem(<?php echo esc_js(wp_json_encode($item)); ?>)" class="button button-small"><?php esc_html_e('Edytuj', 'basemgmt'); ?></a>
+				<a href="#bm-item-form" data-item="<?php echo esc_attr(wp_json_encode($item)); ?>" onclick="bmFillItem(JSON.parse(this.dataset.item)); return false;" class="button button-small"><?php esc_html_e('Edytuj', 'basemgmt'); ?></a>
 				<a href="<?php echo esc_url($del_url); ?>" class="button button-small" data-bm-confirm="<?php esc_attr_e('Usunąć posiłek?', 'basemgmt'); ?>"><?php esc_html_e('Usuń', 'basemgmt'); ?></a>
 			</td>
 		</tr>

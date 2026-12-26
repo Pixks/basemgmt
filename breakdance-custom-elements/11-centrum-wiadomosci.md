@@ -1,5 +1,7 @@
 # 11. Centrum wiadomości
 
+> **Uwaga (bezpieczeństwo):** treść wstawiana przez `x-html` musi pochodzić z serwera już zsanityzowana (np. `wp_kses_post`). Nigdy nie renderuj przez `x-html` surowych danych od użytkownika.
+
 Zintegrowany element komunikacji: lista wątków, tworzenie nowego zgłoszenia i widok pojedynczej rozmowy w jednym komponencie Alpine.
 
 ## 1. Nazwa elementu w Breakdance

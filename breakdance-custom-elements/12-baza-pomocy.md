@@ -1,5 +1,7 @@
 # 12. Baza pomocy
 
+> **Uwaga (bezpieczeństwo):** treść wstawiana przez `x-html` musi pochodzić z serwera już zsanityzowana (np. `wp_kses_post`). Nigdy nie renderuj przez `x-html` surowych danych od użytkownika.
+
 Element wiedzy z wyszukiwaniem, filtrowaniem kategorii i przejściem do widoku pojedynczego artykułu.
 
 ## 1. Nazwa elementu w Breakdance
