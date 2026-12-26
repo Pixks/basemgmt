@@ -54,9 +54,9 @@ window.bmLogin = function () {
 				await Alpine.store('bm').loadAnnouncements();
 				// Trigger a custom event so Breakdance visibility conditions can react.
 				window.dispatchEvent(new CustomEvent('bm:login', { detail: data }));
-				if (redirectUrl) {
-					window.location.href = redirectUrl;
-				}
+				// Pozostałe panele na stronie pobrały dane jako niezalogowane – odśwież je.
+				if (redirectUrl) window.location.href = redirectUrl;
+				else window.location.reload();
 			} else {
 				this.error = data.message || 'Nieprawidłowe dane logowania.';
 				this.code  = '';

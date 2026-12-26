@@ -16,6 +16,7 @@ unreadCount:    0,
 announcements:  { active: [], archived: [], own: [] },
 
 async init() {
+window.addEventListener('bm:reportSubmitted', () => { if (this.authenticated) this.loadCamp(); });
 if (this.authenticated) {
 await this.loadCamp();
 await this.loadAnnouncements();
